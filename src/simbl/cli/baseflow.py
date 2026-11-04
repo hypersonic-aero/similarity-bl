@@ -61,7 +61,7 @@ def cmd_baseflow_init(
     load_baseflow_config(output)
 
     typer.echo(f"Created: {output}")
-    typer.echo(f"Edit the file, then run: simbl baseflow run {output}")
+    typer.echo(f"Edit the file, then run: simbl baseflow run -c {output}")
 
 
 # --------------------------------------------------
@@ -71,7 +71,7 @@ def cmd_baseflow_init(
 def cmd_baseflow_run(
     config: Annotated[
         Path,
-        typer.Argument(help="Physical-grid baseflow TOML configuration."),
+        typer.Option("--config", "-c", help="Physical-grid baseflow TOML configuration."),
     ] = DEFAULT_BASEFLOW_CONFIG,
 ) -> None:
     """Map a SIMBL JSON solution onto a structured HDF5 grid."""
@@ -81,7 +81,7 @@ def cmd_baseflow_run(
         baseflow_config = load_baseflow_config(config)
         output_path = map_baseflow_to_grid(baseflow_config)
     except (ImportError, NotImplementedError, OSError, TypeError, ValueError) as error:
-        typer.echo(f"Error: {error}", err=True)
+        typer.echo(f"error: {error}", err=True)
         raise typer.Exit(1) from None
 
     typer.echo(f"Wrote: {output_path}")

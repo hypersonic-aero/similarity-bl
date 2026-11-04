@@ -113,7 +113,7 @@ dtype = "f8"
     )
 
     runner = CliRunner()
-    result = runner.invoke(cli, ["baseflow", "run", str(config_path)])
+    result = runner.invoke(cli, ["baseflow", "run", "-c", str(config_path)])
 
     assert result.exit_code == 0
     assert (tmp_path / "baseflow.hdf5").is_file()

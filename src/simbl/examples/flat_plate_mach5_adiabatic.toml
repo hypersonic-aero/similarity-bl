@@ -1,5 +1,5 @@
 # Mach 5 adiabatic flat plate - typical hypersonic wind-tunnel condition
-# run: simbl solve flat_plate_mach5_adiabatic.toml
+# run: simbl run -c flat_plate_mach5_adiabatic.toml
 
 equations = "falkner_skan"
 

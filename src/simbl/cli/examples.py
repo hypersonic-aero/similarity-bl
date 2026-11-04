@@ -45,7 +45,7 @@ def cmd_examples(
     # validate name through the EXAMPLES_REGISTRY (defined in simbl.io.examples)
     if name not in EXAMPLES_REGISTRY:
         typer.echo(
-            f"Error: unknown example {name!r}. Run 'simbl examples' to list available examples.",
+            f"error: unknown example {name!r}. Run 'simbl examples' to list available examples.",
             err=True,
         )
         raise typer.Exit(code=1)
@@ -53,9 +53,11 @@ def cmd_examples(
     # copy TOML to current directory
     dest = Path(f"{name}.toml")
     if dest.exists() and not force:
-        typer.echo(f"Error: {dest} already exists. Remove it first or use --force to overwrite.", err=True)
+        typer.echo(
+            f"error: {dest} already exists. Remove it first or use --force to overwrite.", err=True
+        )
         raise typer.Exit(code=1)
 
     dest.write_text(get_example_text(name), encoding="utf-8")
     typer.echo(f"Written {dest}")
-    typer.echo(f"Run with:  simbl solve {dest}")
+    typer.echo(f"Run with:  simbl run -c {dest}")

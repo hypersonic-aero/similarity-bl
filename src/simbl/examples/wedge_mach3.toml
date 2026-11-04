@@ -1,5 +1,5 @@
 # Mach 3 wedge - favourable pressure gradient beta = 0.33
-# run: simbl solve wedge_mach3.toml
+# run: simbl run -c wedge_mach3.toml
 
 equations = "falkner_skan"
 

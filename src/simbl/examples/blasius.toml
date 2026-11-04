@@ -1,6 +1,6 @@
 # Blasius flat-plate boundary layer - near-incompressible limit (M = 0.1)
 # Reference: Blasius (1908), f''(0) ~ 0.4696 (incompressible)
-# run: simbl solve blasius.toml
+# run: simbl run -c blasius.toml
 
 equations = "falkner_skan"
 

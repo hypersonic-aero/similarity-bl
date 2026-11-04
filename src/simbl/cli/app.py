@@ -23,7 +23,7 @@ from simbl.cli.baseflow import baseflow_app
 from simbl.cli.eta2y import cmd_eta2y
 from simbl.cli.examples import cmd_examples
 from simbl.cli.init import cmd_init
-from simbl.cli.solve import cmd_solve
+from simbl.cli.run import cmd_run
 
 # --------------------------------------------------
 # set up cli using typer
@@ -113,7 +113,7 @@ def main(
 # command registration
 # --------------------------------------------------
 cli.command("init")(cmd_init)
-cli.command("solve")(cmd_solve)
+cli.command("run")(cmd_run)
 cli.command("eta2y")(cmd_eta2y)
 cli.command("examples")(cmd_examples)
 cli.add_typer(baseflow_app, name="baseflow")

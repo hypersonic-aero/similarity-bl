@@ -1,6 +1,6 @@
 # Mach 5 isothermal flat plate - cold wall T_wall = 300 K, T_edge = 68 K
 # Matches the ogive V&V case boundary conditions
-# run: simbl solve flat_plate_mach5_isothermal.toml
+# run: simbl run -c flat_plate_mach5_isothermal.toml
 
 equations = "falkner_skan"
 

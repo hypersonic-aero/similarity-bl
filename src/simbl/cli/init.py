@@ -83,4 +83,4 @@ def cmd_init(
     typer.echo(f"Created: {output}")
     for warning in warnings:
         typer.echo(f"Warning: {warning}", err=True)
-    typer.echo(f"Edit the file, then run: simbl solve {output}")
+    typer.echo(f"Edit the file, then run: simbl run -c {output}")

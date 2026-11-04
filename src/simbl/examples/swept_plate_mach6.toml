@@ -1,5 +1,5 @@
 # Mach 6 swept flat plate - 45 deg sweep, Falkner-Skan-Cooke equations
-# run: simbl solve swept_plate_mach6.toml
+# run: simbl run -c swept_plate_mach6.toml
 
 equations = "falkner_skan_cooke"
 

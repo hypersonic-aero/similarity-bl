@@ -13,7 +13,7 @@ CONFIG_TEMPLATE is an alias for CONFIG_TEMPLATE_FS (default for `simbl init`).
 
 CONFIG_TEMPLATE_FS = """\
 # simbl configuration file for Falkner-Skan (2D)
-# run: simbl solve simbl_config.toml
+# run: simbl run -c simbl_config.toml
 
 # equations: "falkner_skan" or "fs" for 2D, "falkner_skan_cooke" or "fsc" for 3D
 equations = "falkner_skan"
@@ -90,7 +90,7 @@ filename = "simbl.json"
 
 CONFIG_TEMPLATE_FSC = """\
 # simbl configuration file for Falkner-Skan-Cooke (3D)
-# run: simbl solve simbl_config.toml
+# run: simbl run -c simbl_config.toml
 
 # equations: "falkner_skan" or "fs" for 2D, "falkner_skan_cooke" or "fsc" for 3D
 equations = "falkner_skan_cooke"
