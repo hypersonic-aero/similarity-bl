@@ -1,4 +1,4 @@
-"""Solve command for the simbl CLI."""
+"""Run command for the simbl CLI."""
 
 # --------------------------------------------------
 # load necessary modules
@@ -18,19 +18,20 @@ except ImportError as exc:  # pragma: no cover
 # --------------------------------------------------
 # default file names
 # --------------------------------------------------
-DEFAULT_CONFIG = "simbl_config.toml"
+DEFAULT_CONFIG = Path("simbl_config.toml")
 
 
 # --------------------------------------------------
-# solve command: load config, apply overrides, run solver
+# run command: load config, apply overrides, run solver
 #
-# simbl solve takes an optional config file argument, and optional cli overrides for config values
+# simbl run takes an optional config file (--config / -c, default simbl_config.toml),
+# and optional cli overrides for config values
 # --------------------------------------------------
-def cmd_solve(
+def cmd_run(
     config: Annotated[
-        Path | None,
-        typer.Argument(help="TOML configuration file."),
-    ] = None,
+        Path,
+        typer.Option("--config", "-c", help="TOML configuration file."),
+    ] = DEFAULT_CONFIG,
     # --------------------------------------------------
     # optional cli overrides (applied on top of config file values)
     # --------------------------------------------------
@@ -84,11 +85,11 @@ def cmd_solve(
 
     Examples:
 
-        simbl solve config.toml
+        simbl run
 
-        simbl solve config.toml --mach 6.0
+        simbl run -c config.toml --mach 6.0
 
-        simbl solve config.toml --output one_off_result.dat
+        simbl run -c config.toml --output one_off_result.dat
     """
 
     # load necessary functions and classes for config handling and solving
@@ -101,34 +102,21 @@ def cmd_solve(
     # load config file
     # --------------------------------------------------
 
-    # resolve which config file to use:
-    # first: explicit argument, then auto-discovered default
-    if config is not None:
-        # explicit config file argument takes precedence
-        config_path = Path(config)
-    else:
-        # no explicit config file argument, try to find default in current directory
-        config_path = Path(DEFAULT_CONFIG) if Path(DEFAULT_CONFIG).exists() else None
-
-    # if no config file is found, print an error and exit
-    if config_path is None:
-        typer.echo("No configuration file found.", err=True)
+    # if the config file does not exist, print an error and exit
+    config_path = config
+    if not config_path.exists():
         typer.echo(
-            "  Run `simbl init` to generate a template, or pass a config file as an argument.",
+            f"error: config file not found: {config_path} "
+            "(generate one with `simbl init`, or pass one with --config)",
             err=True,
         )
-        raise typer.Exit(1)
-
-    # if the config file path does not exist, print an error and exit
-    if not config_path.exists():
-        typer.echo(f"Config file not found: {config_path}", err=True)
         raise typer.Exit(1)
 
     # try to load the config file, catch any exceptions and print an error message
     try:
         cfg = config_load(config_path)
     except Exception as error:
-        typer.echo(f"Error parsing {config_path}: {error}", err=True)
+        typer.echo(f"error: parsing {config_path}: {error}", err=True)
         raise typer.Exit(1) from None
 
     # --------------------------------------------------
@@ -164,7 +152,7 @@ def cmd_solve(
         # ** to unpack the dict into keyword arguments
         cfg = SolverConfig(**cfg_dict)
     except Exception as error:
-        typer.echo(f"Invalid configuration: {error}", err=True)
+        typer.echo(f"error: invalid configuration: {error}", err=True)
         raise typer.Exit(1) from None
 
     # convert validated config to solver inputs and run
@@ -187,7 +175,7 @@ def cmd_solve(
     try:
         sol, info = solve_similarity(problem, options)
     except Exception as error:
-        typer.echo(f"Solver error: {error}", err=True)
+        typer.echo(f"error: solver: {error}", err=True)
         raise typer.Exit(1) from None
 
     # --------------------------------------------------
