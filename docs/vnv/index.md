@@ -10,7 +10,7 @@ physical reality.
 results to confirm the code is solving the equations correctly.
 
 All scripts and data are in the
-[`vnv/`](https://github.com/uahypersonics/similarity-bl/tree/main/vnv)
+[`vnv/`](https://github.com/hypersonic-aero/similarity-bl/tree/main/vnv)
 directory of the repository.
 
 ## Verification

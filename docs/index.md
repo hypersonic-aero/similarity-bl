@@ -38,16 +38,16 @@ an issue or starting a discussion is the best first step.
 
 Using a label when opening an issue helps prioritize and track requests:
 
-- [Ask a question](https://github.com/uahypersonics/similarity-bl/issues/new?labels=question)
-- [Report a bug](https://github.com/uahypersonics/similarity-bl/issues/new?labels=bug)
-- [Suggest a feature](https://github.com/uahypersonics/similarity-bl/issues/new?labels=enhancement)
+- [Ask a question](https://github.com/hypersonic-aero/similarity-bl/issues/new?labels=question)
+- [Report a bug](https://github.com/hypersonic-aero/similarity-bl/issues/new?labels=bug)
+- [Suggest a feature](https://github.com/hypersonic-aero/similarity-bl/issues/new?labels=enhancement)
 
 For those interested in contributing code or documentation, the
-[Contributing Guide](https://github.com/uahypersonics/similarity-bl/blob/main/CONTRIBUTING.md)
+[Contributing Guide](https://github.com/hypersonic-aero/similarity-bl/blob/main/CONTRIBUTING.md)
 covers how to set up a dev environment, run tests, and submit a PR.
 
 ## License
 
 GNU General Public License v3.0 or later. See
-[LICENSE](https://github.com/uahypersonics/similarity-bl/blob/main/LICENSE) for
+[LICENSE](https://github.com/hypersonic-aero/similarity-bl/blob/main/LICENSE) for
 the complete license terms.

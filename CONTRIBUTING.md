@@ -8,7 +8,7 @@ or new physics. This guide covers everything needed to get started.
 Clone the repository and install in editable mode with all development dependencies:
 
 ```
-git clone https://github.com/uahypersonics/similarity-bl.git
+git clone https://github.com/hypersonic-aero/similarity-bl.git
 cd similarity-bl
 pip install -e ".[dev,cli]"
 ```
@@ -93,7 +93,7 @@ Changes that touch the governing equations, transformations, or numerical method
   appropriate
 
 - Be consistent with the derivations documented at
-  [uahypersonics.github.io/similarity-bl](https://uahypersonics.github.io/similarity-bl)
+  [hypersonic-aero.github.io/similarity-bl](https://hypersonic-aero.github.io/similarity-bl)
 
 - Include a validation case or test that demonstrates correctness against a known result
 

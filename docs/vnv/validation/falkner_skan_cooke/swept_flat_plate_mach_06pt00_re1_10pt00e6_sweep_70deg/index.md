@@ -73,7 +73,7 @@ CFD edge data.
 ## Reproduce
 
 Scripts and data are provided in
-[`vnv/validation/falkner_skan_cooke/swept_flat_plate_mach_06pt00_re1_10pt00e6_sweep_70deg/`](https://github.com/uahypersonics/similarity-bl/tree/main/vnv/validation/falkner_skan_cooke/swept_flat_plate_mach_06pt00_re1_10pt00e6_sweep_70deg):
+[`vnv/validation/falkner_skan_cooke/swept_flat_plate_mach_06pt00_re1_10pt00e6_sweep_70deg/`](https://github.com/hypersonic-aero/similarity-bl/tree/main/vnv/validation/falkner_skan_cooke/swept_flat_plate_mach_06pt00_re1_10pt00e6_sweep_70deg):
 
 ```bash
 cd vnv/validation/falkner_skan_cooke/swept_flat_plate_mach_06pt00_re1_10pt00e6_sweep_70deg

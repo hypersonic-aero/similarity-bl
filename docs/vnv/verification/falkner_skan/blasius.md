@@ -99,7 +99,7 @@ Both $|f''(0) - f''(0)_\text{ref}|$ and $\max|\tau - 1|$ converge to zero as $M_
 ## Run
 
 The verification script is
-[`vnv/verification/falkner_skan/blasius/verification_blasius.py`](https://github.com/uahypersonics/similarity-bl/blob/main/vnv/verification/falkner_skan/blasius/verification_blasius.py).
+[`vnv/verification/falkner_skan/blasius/verification_blasius.py`](https://github.com/hypersonic-aero/similarity-bl/blob/main/vnv/verification/falkner_skan/blasius/verification_blasius.py).
 
 ```bash
 python verification_blasius.py

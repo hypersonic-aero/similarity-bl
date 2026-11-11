@@ -176,7 +176,7 @@ This holds for any $M_e$ when $\beta = 0$. Two cases are tested:
 ## Run
 
 The verification script is
-[`vnv/verification/falkner_skan/crocco/verification_crocco.py`](https://github.com/uahypersonics/similarity-bl/blob/main/vnv/verification/falkner_skan/crocco/verification_crocco.py).
+[`vnv/verification/falkner_skan/crocco/verification_crocco.py`](https://github.com/hypersonic-aero/similarity-bl/blob/main/vnv/verification/falkner_skan/crocco/verification_crocco.py).
 
 ```bash
 python verification_crocco.py

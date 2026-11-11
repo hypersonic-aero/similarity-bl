@@ -2,10 +2,10 @@
 
 Compressible similarity boundary layer solver with Falkner-Skan and Falkner-Skan-Cooke support.
 
-[![Test](https://github.com/uahypersonics/similarity-bl/actions/workflows/test.yml/badge.svg)](https://github.com/uahypersonics/similarity-bl/actions/workflows/test.yml)
+[![Test](https://github.com/hypersonic-aero/similarity-bl/actions/workflows/test.yml/badge.svg)](https://github.com/hypersonic-aero/similarity-bl/actions/workflows/test.yml)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20648457.svg)](https://doi.org/10.5281/zenodo.20648457)
 [![PyPI](https://img.shields.io/pypi/v/similarity-bl)](https://pypi.org/project/similarity-bl/)
-[![Docs](https://img.shields.io/badge/docs-zensical-blue)](https://uahypersonics.github.io/similarity-bl/)
+[![Docs](https://img.shields.io/badge/docs-zensical-blue)](https://hypersonic-aero.github.io/similarity-bl/)
 [![License](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-≥3.11-blue.svg)](https://www.python.org/downloads/)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
@@ -48,7 +48,7 @@ the exact edge state.
 
 ## Documentation
 
-Full documentation: https://uahypersonics.github.io/similarity-bl
+Full documentation: https://hypersonic-aero.github.io/similarity-bl
 
 ## Citation
 
@@ -58,7 +58,7 @@ If you use `simbl` in your research, please cite it:
 @software{simbl,
   author = {Hader, Christoph},
   title = {simbl: Compressible Similarity Boundary Layer Solver},
-  url = {https://github.com/uahypersonics/similarity-bl},
+  url = {https://github.com/hypersonic-aero/similarity-bl},
   year = {2026}
 }
 ```

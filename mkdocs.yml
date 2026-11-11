@@ -4,15 +4,15 @@
 # site metadata
 # --------------------------------------------------
 site_name: simbl
-site_url: https://uahypersonics.github.io/similarity-bl
+site_url: https://hypersonic-aero.github.io/similarity-bl
 site_author: Christoph Hader
 site_description: Compressible similarity boundary layer solver
 
 # --------------------------------------------------
 # github repository
 # --------------------------------------------------
-repo_name: uahypersonics/similarity-bl
-repo_url: https://github.com/uahypersonics/similarity-bl
+repo_name: hypersonic-aero/similarity-bl
+repo_url: https://github.com/hypersonic-aero/similarity-bl
 edit_uri: edit/main/docs/
 
 # --------------------------------------------------

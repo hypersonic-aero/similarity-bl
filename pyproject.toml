@@ -50,9 +50,9 @@ dev = [
 simbl = "simbl.cli:cli"
 
 [project.urls]
-Homepage = "https://github.com/uahypersonics/similarity-bl"
-Repository = "https://github.com/uahypersonics/similarity-bl"
-Documentation = "https://uahypersonics.github.io/similarity-bl"
+Homepage = "https://github.com/hypersonic-aero/similarity-bl"
+Repository = "https://github.com/hypersonic-aero/similarity-bl"
+Documentation = "https://hypersonic-aero.github.io/similarity-bl"
 
 [tool.setuptools.packages.find]
 where = ["src"]

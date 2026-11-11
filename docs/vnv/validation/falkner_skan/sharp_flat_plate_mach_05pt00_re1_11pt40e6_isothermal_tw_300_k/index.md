@@ -51,7 +51,7 @@ stations.
 ## Reproduce
 
 Scripts and data are in
-[`vnv/validation/falkner_skan/sharp_flat_plate_mach_05pt00_re1_11pt40e6_isothermal_tw_300_k/`](https://github.com/uahypersonics/similarity-bl/tree/main/vnv/validation/falkner_skan/sharp_flat_plate_mach_05pt00_re1_11pt40e6_isothermal_tw_300_k):
+[`vnv/validation/falkner_skan/sharp_flat_plate_mach_05pt00_re1_11pt40e6_isothermal_tw_300_k/`](https://github.com/hypersonic-aero/similarity-bl/tree/main/vnv/validation/falkner_skan/sharp_flat_plate_mach_05pt00_re1_11pt40e6_isothermal_tw_300_k):
 
 ```bash
 cd vnv/validation/falkner_skan/sharp_flat_plate_mach_05pt00_re1_11pt40e6_isothermal_tw_300_k

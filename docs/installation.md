@@ -15,7 +15,7 @@ pip install --upgrade similarity-bl
 ## From Source
 
 ```bash
-git clone https://github.com/uahypersonics/similarity-bl.git
+git clone https://github.com/hypersonic-aero/similarity-bl.git
 cd similarity-bl
 pip install -e .
 ```
