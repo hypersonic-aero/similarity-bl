@@ -28,23 +28,23 @@ def test_json_solution_round_trip_uses_canonical_profiles(tmp_path: Path) -> Non
         f=np.array([0.0, 0.2, 1.0, 3.0]),
         fp=np.array([0.0, 0.55, 0.9, 1.0]),
         fpp=np.array([0.55, 0.35, 0.12, 0.0]),
-        tau=np.array([1.5, 1.3, 1.1, 1.0]),
-        taup=np.array([-0.25, -0.15, -0.05, 0.0]),
+        theta=np.array([1.5, 1.3, 1.1, 1.0]),
+        thetap=np.array([-0.25, -0.15, -0.05, 0.0]),
     )
     output_path = tmp_path / "simbl.json"
 
     # write and inspect the canonical JSON field names
     write(solution, output_path)
     output_data = json.loads(output_path.read_text(encoding="utf-8"))
-    assert "tau" in output_data["profiles"]
-    assert "taup" in output_data["profiles"]
+    assert "theta" in output_data["profiles"]
+    assert "thetap" in output_data["profiles"]
     assert "g" not in output_data["profiles"]
     assert "gp" not in output_data["profiles"]
 
     # read through the public extension-based dispatcher
     loaded_solution = read(output_path)
-    assert np.array_equal(loaded_solution.tau, solution.tau)
-    assert np.array_equal(loaded_solution.taup, solution.taup)
+    assert np.array_equal(loaded_solution.theta, solution.theta)
+    assert np.array_equal(loaded_solution.thetap, solution.thetap)
 
     round_trip_path = tmp_path / "simbl_round_trip.json"
     write(loaded_solution, round_trip_path)

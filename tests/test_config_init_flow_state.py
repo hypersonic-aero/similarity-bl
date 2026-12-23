@@ -7,9 +7,9 @@ from __future__ import annotations
 
 import pytest
 from flow_state import from_mach_pres_temp, solve
-from flow_state.gas import PerfectGas
 from flow_state.io import write_json
-from flow_state.transport import PowerLaw
+from gas_models.thermo import PerfectGas
+from gas_models.transport import PowerLaw
 from typer.testing import CliRunner
 
 from simbl.cli import cli
@@ -47,7 +47,7 @@ def test_config_init_imports_complete_flow_state(tmp_path) -> None:
     assert config.viscosity.model == state.transport_model.model_type
     assert config.viscosity.mu_ref == pytest.approx(state.transport_model.parameters["mu_ref"])
     assert config.viscosity.T_ref == pytest.approx(state.transport_model.parameters["T_ref"])
-    assert config.viscosity.S == pytest.approx(state.transport_model.parameters["S"])
+    assert config.viscosity.S_mu == pytest.approx(state.transport_model.parameters["S"])
     assert f"# initialized from FlowState: {flow_path}" in config_text
 
 

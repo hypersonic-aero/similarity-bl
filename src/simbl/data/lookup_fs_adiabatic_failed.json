@@ -1,7 +1,433 @@
 {
   "metadata": {
     "description": "Grid points where the solver did not converge.",
-    "count": 0
+    "count": 85
   },
-  "failed_points": []
+  "failed_points": [
+    {
+      "mach": 2.0,
+      "beta": -0.15,
+      "temp_edge": 55.0
+    },
+    {
+      "mach": 2.0,
+      "beta": -0.15,
+      "temp_edge": 100.0
+    },
+    {
+      "mach": 2.0,
+      "beta": -0.15,
+      "temp_edge": 200.0
+    },
+    {
+      "mach": 2.0,
+      "beta": -0.15,
+      "temp_edge": 300.0
+    },
+    {
+      "mach": 2.0,
+      "beta": -0.15,
+      "temp_edge": 500.0
+    },
+    {
+      "mach": 3.0,
+      "beta": -0.15,
+      "temp_edge": 55.0
+    },
+    {
+      "mach": 3.0,
+      "beta": -0.15,
+      "temp_edge": 100.0
+    },
+    {
+      "mach": 3.0,
+      "beta": -0.15,
+      "temp_edge": 200.0
+    },
+    {
+      "mach": 3.0,
+      "beta": -0.15,
+      "temp_edge": 300.0
+    },
+    {
+      "mach": 3.0,
+      "beta": -0.15,
+      "temp_edge": 500.0
+    },
+    {
+      "mach": 3.0,
+      "beta": -0.1,
+      "temp_edge": 55.0
+    },
+    {
+      "mach": 3.0,
+      "beta": -0.1,
+      "temp_edge": 100.0
+    },
+    {
+      "mach": 3.0,
+      "beta": -0.1,
+      "temp_edge": 200.0
+    },
+    {
+      "mach": 3.0,
+      "beta": -0.1,
+      "temp_edge": 300.0
+    },
+    {
+      "mach": 3.0,
+      "beta": -0.1,
+      "temp_edge": 500.0
+    },
+    {
+      "mach": 4.0,
+      "beta": -0.15,
+      "temp_edge": 55.0
+    },
+    {
+      "mach": 4.0,
+      "beta": -0.15,
+      "temp_edge": 100.0
+    },
+    {
+      "mach": 4.0,
+      "beta": -0.15,
+      "temp_edge": 200.0
+    },
+    {
+      "mach": 4.0,
+      "beta": -0.15,
+      "temp_edge": 300.0
+    },
+    {
+      "mach": 4.0,
+      "beta": -0.15,
+      "temp_edge": 500.0
+    },
+    {
+      "mach": 4.0,
+      "beta": -0.1,
+      "temp_edge": 55.0
+    },
+    {
+      "mach": 4.0,
+      "beta": -0.1,
+      "temp_edge": 100.0
+    },
+    {
+      "mach": 4.0,
+      "beta": -0.1,
+      "temp_edge": 200.0
+    },
+    {
+      "mach": 4.0,
+      "beta": -0.1,
+      "temp_edge": 300.0
+    },
+    {
+      "mach": 4.0,
+      "beta": -0.1,
+      "temp_edge": 500.0
+    },
+    {
+      "mach": 5.0,
+      "beta": -0.15,
+      "temp_edge": 55.0
+    },
+    {
+      "mach": 5.0,
+      "beta": -0.15,
+      "temp_edge": 100.0
+    },
+    {
+      "mach": 5.0,
+      "beta": -0.15,
+      "temp_edge": 200.0
+    },
+    {
+      "mach": 5.0,
+      "beta": -0.15,
+      "temp_edge": 300.0
+    },
+    {
+      "mach": 5.0,
+      "beta": -0.15,
+      "temp_edge": 500.0
+    },
+    {
+      "mach": 5.0,
+      "beta": -0.1,
+      "temp_edge": 55.0
+    },
+    {
+      "mach": 5.0,
+      "beta": -0.1,
+      "temp_edge": 100.0
+    },
+    {
+      "mach": 5.0,
+      "beta": -0.1,
+      "temp_edge": 200.0
+    },
+    {
+      "mach": 5.0,
+      "beta": -0.1,
+      "temp_edge": 300.0
+    },
+    {
+      "mach": 5.0,
+      "beta": -0.1,
+      "temp_edge": 500.0
+    },
+    {
+      "mach": 5.0,
+      "beta": -0.05,
+      "temp_edge": 55.0
+    },
+    {
+      "mach": 5.0,
+      "beta": -0.05,
+      "temp_edge": 100.0
+    },
+    {
+      "mach": 5.0,
+      "beta": -0.05,
+      "temp_edge": 200.0
+    },
+    {
+      "mach": 5.0,
+      "beta": -0.05,
+      "temp_edge": 300.0
+    },
+    {
+      "mach": 5.0,
+      "beta": -0.05,
+      "temp_edge": 500.0
+    },
+    {
+      "mach": 6.0,
+      "beta": -0.15,
+      "temp_edge": 55.0
+    },
+    {
+      "mach": 6.0,
+      "beta": -0.15,
+      "temp_edge": 100.0
+    },
+    {
+      "mach": 6.0,
+      "beta": -0.15,
+      "temp_edge": 200.0
+    },
+    {
+      "mach": 6.0,
+      "beta": -0.15,
+      "temp_edge": 300.0
+    },
+    {
+      "mach": 6.0,
+      "beta": -0.15,
+      "temp_edge": 500.0
+    },
+    {
+      "mach": 6.0,
+      "beta": -0.1,
+      "temp_edge": 55.0
+    },
+    {
+      "mach": 6.0,
+      "beta": -0.1,
+      "temp_edge": 100.0
+    },
+    {
+      "mach": 6.0,
+      "beta": -0.1,
+      "temp_edge": 200.0
+    },
+    {
+      "mach": 6.0,
+      "beta": -0.1,
+      "temp_edge": 300.0
+    },
+    {
+      "mach": 6.0,
+      "beta": -0.1,
+      "temp_edge": 500.0
+    },
+    {
+      "mach": 6.0,
+      "beta": -0.05,
+      "temp_edge": 55.0
+    },
+    {
+      "mach": 6.0,
+      "beta": -0.05,
+      "temp_edge": 100.0
+    },
+    {
+      "mach": 6.0,
+      "beta": -0.05,
+      "temp_edge": 200.0
+    },
+    {
+      "mach": 6.0,
+      "beta": -0.05,
+      "temp_edge": 300.0
+    },
+    {
+      "mach": 6.0,
+      "beta": -0.05,
+      "temp_edge": 500.0
+    },
+    {
+      "mach": 8.0,
+      "beta": -0.15,
+      "temp_edge": 55.0
+    },
+    {
+      "mach": 8.0,
+      "beta": -0.15,
+      "temp_edge": 100.0
+    },
+    {
+      "mach": 8.0,
+      "beta": -0.15,
+      "temp_edge": 200.0
+    },
+    {
+      "mach": 8.0,
+      "beta": -0.15,
+      "temp_edge": 300.0
+    },
+    {
+      "mach": 8.0,
+      "beta": -0.15,
+      "temp_edge": 500.0
+    },
+    {
+      "mach": 8.0,
+      "beta": -0.1,
+      "temp_edge": 55.0
+    },
+    {
+      "mach": 8.0,
+      "beta": -0.1,
+      "temp_edge": 100.0
+    },
+    {
+      "mach": 8.0,
+      "beta": -0.1,
+      "temp_edge": 200.0
+    },
+    {
+      "mach": 8.0,
+      "beta": -0.1,
+      "temp_edge": 300.0
+    },
+    {
+      "mach": 8.0,
+      "beta": -0.1,
+      "temp_edge": 500.0
+    },
+    {
+      "mach": 8.0,
+      "beta": -0.05,
+      "temp_edge": 55.0
+    },
+    {
+      "mach": 8.0,
+      "beta": -0.05,
+      "temp_edge": 100.0
+    },
+    {
+      "mach": 8.0,
+      "beta": -0.05,
+      "temp_edge": 200.0
+    },
+    {
+      "mach": 8.0,
+      "beta": -0.05,
+      "temp_edge": 300.0
+    },
+    {
+      "mach": 8.0,
+      "beta": -0.05,
+      "temp_edge": 500.0
+    },
+    {
+      "mach": 10.0,
+      "beta": -0.15,
+      "temp_edge": 55.0
+    },
+    {
+      "mach": 10.0,
+      "beta": -0.15,
+      "temp_edge": 100.0
+    },
+    {
+      "mach": 10.0,
+      "beta": -0.15,
+      "temp_edge": 200.0
+    },
+    {
+      "mach": 10.0,
+      "beta": -0.15,
+      "temp_edge": 300.0
+    },
+    {
+      "mach": 10.0,
+      "beta": -0.15,
+      "temp_edge": 500.0
+    },
+    {
+      "mach": 10.0,
+      "beta": -0.1,
+      "temp_edge": 55.0
+    },
+    {
+      "mach": 10.0,
+      "beta": -0.1,
+      "temp_edge": 100.0
+    },
+    {
+      "mach": 10.0,
+      "beta": -0.1,
+      "temp_edge": 200.0
+    },
+    {
+      "mach": 10.0,
+      "beta": -0.1,
+      "temp_edge": 300.0
+    },
+    {
+      "mach": 10.0,
+      "beta": -0.1,
+      "temp_edge": 500.0
+    },
+    {
+      "mach": 10.0,
+      "beta": -0.05,
+      "temp_edge": 55.0
+    },
+    {
+      "mach": 10.0,
+      "beta": -0.05,
+      "temp_edge": 100.0
+    },
+    {
+      "mach": 10.0,
+      "beta": -0.05,
+      "temp_edge": 200.0
+    },
+    {
+      "mach": 10.0,
+      "beta": -0.05,
+      "temp_edge": 300.0
+    },
+    {
+      "mach": 10.0,
+      "beta": -0.05,
+      "temp_edge": 500.0
+    }
+  ]
 }

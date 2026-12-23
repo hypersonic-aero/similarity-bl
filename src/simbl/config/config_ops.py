@@ -5,8 +5,10 @@ Three public file operations:
     config_save      - serialize a SolverConfig back to a TOML file
     config_init      - write a blank template config file
 
-One public conversion:
-    config_to_inputs - convert SolverConfig -> SimilarityInputs + SolverOptions (equations lives on SolverOptions)
+Public conversions:
+    config_to_inputs         - convert SolverConfig -> SimilarityInputs + SolverOptions (equations lives on SolverOptions)
+    config_to_options        - convert the numerical settings of a SolverConfig -> SolverOptions
+    config_to_station_inputs - SimilarityInputs of one station of an [edge_distribution]
 """
 
 # --------------------------------------------------
@@ -26,6 +28,8 @@ if TYPE_CHECKING:
 
 import tomllib
 
+from pydantic import ValidationError
+
 from simbl.config.schema import SolverConfig
 from simbl.io.toml_writer import _write_toml
 
@@ -44,7 +48,7 @@ def config_load(fname: str | Path) -> SolverConfig:
 
     Raises:
         FileNotFoundError: If the file does not exist.
-        ValueError: If validation fails.
+        ValueError: If validation fails, with every problem in one line.
     """
 
     fname = Path(fname)
@@ -53,8 +57,13 @@ def config_load(fname: str | Path) -> SolverConfig:
     with open(fname, "rb") as f:
         data = tomllib.load(f)
 
-    # validate and convert to SolverConfig
-    return SolverConfig(**data)
+    # validate and convert to SolverConfig; pydantic's report becomes one line of problems
+    try:
+        config = SolverConfig(**data)
+    except ValidationError as error:
+        raise ValueError(_validation_problems(error)) from None
+
+    return config
 
 
 # --------------------------------------------------
@@ -192,8 +201,9 @@ def _initialize_template_from_flow_state(
         transport_spec = state.transport_model
         model_line = f'model = "{transport_spec.model_type}"'
         model_parameters = transport_spec.parameters
-        supported_parameters = {"mu_ref", "T_ref", "S"}
-        unsupported_parameters = sorted(set(model_parameters) - supported_parameters)
+        # gas_models transport parameter name -> SIMBL [viscosity] key
+        supported_parameters = {"mu_ref": "mu_ref", "T_ref": "T_ref", "S": "S_mu"}
+        unsupported_parameters = sorted(set(model_parameters) - set(supported_parameters))
 
         # only transfer a complete parameter set that SIMBL can represent
         if unsupported_parameters:
@@ -203,7 +213,10 @@ def _initialize_template_from_flow_state(
                 f"'{transport_spec.model_type}': {unsupported}; using its registered default"
             )
         else:
-            parameter_lines = [f"{name} = {value}" for name, value in model_parameters.items()]
+            parameter_lines = [
+                f"{supported_parameters[name]} = {value}"
+                for name, value in model_parameters.items()
+            ]
             if parameter_lines:
                 model_line = "\n".join([model_line, *parameter_lines])
 
@@ -244,16 +257,15 @@ def config_to_inputs(config: SolverConfig) -> tuple[SimilarityInputs, SolverOpti
             The equations field on SolverOptions carries config.equations.
     """
     from simbl.solver.inputs import SimilarityInputs
-    from simbl.solver.options import SolverOptions
+
+    # the conditions of an edge distribution belong to its stations (config_to_station_inputs)
+    if config.conditions is None:
+        raise ValueError(
+            "the config has no [conditions]: use config_to_station_inputs for an [edge_distribution]"
+        )
 
     # collect non-None Sutherland overrides to forward to get_transport_model()
-    visc_kwargs: dict[str, float] = {}
-    if config.viscosity.mu_ref is not None:
-        visc_kwargs["mu_ref"] = config.viscosity.mu_ref
-    if config.viscosity.T_ref is not None:
-        visc_kwargs["T_ref"] = config.viscosity.T_ref
-    if config.viscosity.S is not None:
-        visc_kwargs["S"] = config.viscosity.S
+    visc_kwargs = config_viscosity_kwargs(config)
 
     inputs = SimilarityInputs(
         mach_edge=config.conditions.mach_edge,
@@ -263,10 +275,29 @@ def config_to_inputs(config: SolverConfig) -> tuple[SimilarityInputs, SolverOpti
         prandtl=config.gas.prandtl,
         gamma=config.gas.gamma,
         beta=config.conditions.beta,
-        sweep_angle=config.conditions.sweep_angle,
+        psi_p=config.conditions.psi_p,
         viscosity_model=config.viscosity.model,
         viscosity_model_kwargs=visc_kwargs or None,
     )
+
+    options = config_to_options(config)
+
+    return inputs, options
+
+
+# --------------------------------------------------
+# config_to_options: numerical settings of a SolverConfig
+# --------------------------------------------------
+def config_to_options(config: SolverConfig) -> SolverOptions:
+    """Convert the numerical settings of a SolverConfig into SolverOptions
+
+    Args:
+        config (SolverConfig): Validated solver configuration.
+
+    Returns:
+        SolverOptions: Solver options; the equations field carries config.equations.
+    """
+    from simbl.solver.options import SolverOptions
 
     options = SolverOptions(
         eta_max=config.numerics.eta_max,
@@ -278,4 +309,98 @@ def config_to_inputs(config: SolverConfig) -> tuple[SimilarityInputs, SolverOpti
         equations=config.equations,
     )
 
-    return inputs, options
+    return options
+
+
+# --------------------------------------------------
+# config_to_station_inputs: inputs of one station of an edge distribution
+# --------------------------------------------------
+def config_to_station_inputs(
+    config: SolverConfig,
+    mach_edge: float,
+    temp_edge: float,
+    beta: float,
+    psi_p: float,
+) -> SimilarityInputs:
+    """SimilarityInputs of one station: its local M_e, T_e, beta, psi_p with the config's gas, wall and viscosity
+
+    Args:
+        config (SolverConfig): Validated solver configuration.
+        mach_edge (float): Local edge Mach number Q_e/a_e.
+        temp_edge (float): Local edge temperature [K].
+        beta (float): Local Hartree parameter.
+        psi_p (float): Local edge-streamline angle [deg] (0 for falkner_skan).
+
+    Returns:
+        SimilarityInputs: The problem of the station.
+    """
+    from simbl.solver.inputs import SimilarityInputs
+
+    # collect non-None Sutherland overrides to forward to get_transport_model()
+    visc_kwargs = config_viscosity_kwargs(config)
+
+    inputs = SimilarityInputs(
+        mach_edge=mach_edge,
+        temp_edge=temp_edge,
+        wall_bc=config.wall.type.value,
+        temp_wall=config.wall.temp_wall,
+        prandtl=config.gas.prandtl,
+        gamma=config.gas.gamma,
+        beta=beta,
+        psi_p=psi_p,
+        viscosity_model=config.viscosity.model,
+        viscosity_model_kwargs=visc_kwargs or None,
+    )
+
+    return inputs
+
+
+def config_viscosity_kwargs(config: SolverConfig) -> dict[str, float]:
+    """Non-None Sutherland overrides of the config, as get_transport_model() keywords."""
+
+    # collect non-None Sutherland overrides to forward to get_transport_model()
+    visc_kwargs: dict[str, float] = {}
+    if config.viscosity.mu_ref is not None:
+        visc_kwargs["mu_ref"] = config.viscosity.mu_ref
+    if config.viscosity.T_ref is not None:
+        visc_kwargs["T_ref"] = config.viscosity.T_ref
+    if config.viscosity.S_mu is not None:
+        visc_kwargs["S"] = config.viscosity.S_mu
+
+    return visc_kwargs
+
+
+# --------------------------------------------------
+# helpers
+# --------------------------------------------------
+def _validation_problems(error: ValidationError) -> str:
+    """Describe every problem of a config validation error in one line.
+
+    Args:
+        error: The pydantic validation error of SolverConfig.
+
+    Returns:
+        The problems as "[table] key: message", separated by "; ".
+    """
+
+    # one entry per problem: where it is ([table] key, or the top-level key) and what it is
+    problems = []
+    for item in error.errors():
+        location = [str(part) for part in item["loc"]]
+        if len(location) >= 2:
+            where = f"[{location[0]}] {'.'.join(location[1:])}: "
+        elif len(location) == 1:
+            where = f"{location[0]}: "
+        else:
+            where = ""
+
+        # a misspelled key is an unknown key; a validator's message drops pydantic's prefix
+        if item["type"] == "extra_forbidden":
+            message = "unknown key"
+        else:
+            message = item["msg"].removeprefix("Value error, ")
+        problems.append(where + message)
+
+    text = "; ".join(problems)
+
+    return text

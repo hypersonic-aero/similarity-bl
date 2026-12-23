@@ -1,65 +1,104 @@
 # Falkner-Skan Equations
 
-The Falkner-Skan (FS) equations are a obtained by reducing the [2D compressible boundary layer equations](../boundary_layer_equations/2d_equations.md) to an ODE system. All assumptions from the boundary layer equations carry over.
+The `falkner_skan` branch solves the compressible laminar boundary layer on a planar surface
+at one station. The [2D boundary-layer equations](../boundary_layer_equations/2d_equations.md)
+are written in the Levy-Lees variables [^levy_1954][^lees_1956], and at the station the
+derivatives along the surface are neglected (local similarity). The result is a system of
+ordinary differential equations in the wall-normal similarity variable $\eta$. The
+[derivation](derivation.md) gives every step. The [reduction of order](reduction_of_order.md)
+gives the first-order system that the solver integrates.
 
-??? abstract "Inherited assumptions"
-    - Steady, two-dimensional, laminar flow
-    - Calorically perfect gas ($\gamma$, $c_p$, $\mathrm{Pr}$ constant)
-    - Temperature-dependent viscosity $\mu = \mu(T)$
-    - Thin boundary layer ($\delta \ll L$)
+## Assumptions
 
-## Similarity Ansatz
+All assumptions are listed here; the derivation adds no others.
 
-$$u_e = C x^m, \qquad \psi = \sqrt{2\xi}\,f(\eta), \qquad u = u_e\,f'(\eta)$$
+- Steady, two-dimensional, laminar flow over a stationary wall.
+- Calorically perfect gas: $\gamma$, $c_p$ and $Pr$ constant, $p = \rho RT$, $h = c_pT$.
+- Viscosity $\mu(T)$ from a viscosity law (Sutherland, power law); $k = \mu c_p/Pr$.
+- Thin layer, $\delta/L \ll 1$ with $Re_L$ large, so the
+  [boundary-layer equations](../boundary_layer_equations/2d_equations.md) hold and the pressure
+  is constant across the layer.
+- The edge state may vary along the surface: $U_e(x)$, $T_e(x)$, $\rho_e(x)$, $\mu_e(x)$ and $M_e(x)$
+  are not assumed constant. The outer flow is inviscid and adiabatic, so the edge total
+  enthalpy $h_{0,e}$ is constant and $c_p\,dT_e = -U_e\,dU_e$.
+- **Local similarity at fixed total enthalpy:** at the station,
+  $\partial f/\partial\xi = \partial S/\partial\xi = 0$, with $S = h_0/h_{0,e}$. All coefficients
+  ($\beta$, $M_e$, $T_e$, $T_w$) take their local values. The energy equation is then written in
+  $\Theta = T/T_e$, keeping the term $2\xi\,\partial\Theta/\partial\xi$ that this choice implies.
 
-## Outer Flow
+Exact similarity holds only for $\beta = 0$ with a uniform edge (flat plate, and the wedge or
+cone behind an attached shock), and at the stagnation point ($M_e\to 0$). For $\beta\neq 0$ at
+finite Mach number, the edge temperature and Mach number change along the surface, so a
+solution with $\beta\neq 0$ is a locally similar one, not an exact similarity solution. Its
+accuracy depends on how fast $\beta$, $M_e$ and $T_w$ change along the surface (see
+[range of validity](derivation.md#range-of-validity)).
 
-$$-\frac{dp}{dx} = \rho_e u_e \frac{du_e}{dx}$$
+## Variables
 
-## Definitions
+**Levy-Lees coordinates and stream function:**
 
-**Stream function** [^white_2006][^schlichting_2017]:
+$$
+\begin{aligned}
+\xi &= \int_0^x \rho_e U_e\mu_e\,d\tilde{x}, \\
+\eta &= \frac{U_e}{\sqrt{2\xi}}\int_0^y \rho\,d\tilde{y}, \\
+\psi &= \sqrt{2\xi}\,f(\xi,\eta), \\
+\frac{u}{U_e} &= f'
+\end{aligned}
+$$
 
-$$\rho u = \frac{\partial\psi}{\partial y}, \qquad \rho v = -\frac{\partial\psi}{\partial x}$$
+with $\rho u = \partial\psi/\partial y$, $\rho v = -\partial\psi/\partial x$.
 
-**Levy-Lees similarity coordinates** [^choen_1955][^white_2006]:
+**Parameters and property ratios:**
 
-$$\xi = \int_0^x \rho_e \mu_e u_e\,dx', \qquad \eta = \frac{u_e}{\sqrt{2\xi}}\int_0^y \rho\,dy'$$
+$$
+\begin{aligned}
+\beta &= \frac{2\xi}{U_e}\frac{dU_e}{d\xi}, \\
+C &= \frac{\rho\mu}{\rho_e\mu_e}, \\
+\Theta &= \frac{T}{T_e}, \\
+\lambda &= \frac{\gamma-1}{2}M_e^2, \\
+M_e &= \frac{U_e}{a_e}
+\end{aligned}
+$$
 
-**Hartree parameter**, **Chapman-Rubesin factor**, **temperature ratio**:
+$\beta$ is the Hartree parameter of the station. For $U_e = U_1x^m$ it equals $2m/(m+1)$ only
+when $\rho_e\mu_e$ is constant along the surface, which holds for $m = 0$ but not for a
+compressible edge with $m\neq 0$.
 
-$$\beta_H = \frac{2m}{m+1}, \qquad C = \frac{\rho\mu}{\rho_e\mu_e}, \qquad \tau = \frac{T}{T_e}$$
+## The problem simbl solves
 
-**Edge Mach number**, **Prandtl number**:
+$$
+\left(Cf''\right)' + ff'' + \beta\left[\Theta - (f')^2\right] = 0
+$$
 
-$$M_e = \frac{u_e}{\sqrt{\gamma R T_e}}, \qquad \mathrm{Pr} = \frac{\mu c_p}{k}$$
+$$
+\left(\frac{C}{Pr}\Theta'\right)' + f\Theta' + (\gamma-1)M_e^2C(f'')^2
+= (\gamma-1)M_e^2\beta f'\left[\Theta - (f')^2\right]
+$$
 
-## ODE System
+$$
+C = \frac{1}{\Theta}\frac{\mu(T_e\Theta)}{\mu_e}
+$$
 
-The [2D compressible BL equations](../boundary_layer_equations/2d_equations.md) reduce to ODEs in $\eta$ (see derivation below).
+**Boundary conditions:**
 
-**x-momentum**:
+$$
+\begin{aligned}
+\eta = 0:&\quad f = 0,\quad f' = 0, \\
+&\quad \Theta = \Theta_w = \frac{T_w}{T_e}\ \text{(isothermal)}\ \text{or}\ \Theta' = 0\ \text{(adiabatic)}; \\
+\eta\to\infty:&\quad f'\to 1,\quad \Theta\to 1
+\end{aligned}
+$$
 
-$$(Cf'')' + ff'' + \beta_H(\tau - f'^2) = 0$$
+The parameters of a station are $\beta$, $M_e$, $\Theta_w$ (or the adiabatic wall), $Pr$, $\gamma$,
+$T_e$ and the viscosity law. The energy equation is the total-enthalpy equation at fixed $S$,
+rewritten in $\Theta$; its right-hand side is the term $2\xi f'\,\partial\Theta/\partial\xi$ that a
+locally similar $S$ implies. For $Pr = 1$ and an adiabatic wall it gives
+$\Theta = 1 + \lambda[1 - (f')^2]$ and $T_{aw} = T_{0,e}$ for every $\beta$.
 
-**Energy**:
+!!! note "Other transformations"
+    The Illingworth-Stewartson transformation leads to the same similarity variable and to
+    equivalent equations, differing only in the definition of the pressure-gradient
+    parameter; simbl does not use it.
 
-$$\left(\frac{C}{\mathrm{Pr}}\tau'\right)' + f\tau' + (\gamma-1)M_e^2\!\left[Cf''^2 - \beta_H\tau f'\right] = 0$$
-
-## Boundary Conditions
-
-**Wall** ($\eta = 0$):
-
-$$f(0) = 0, \qquad f'(0) = 0$$
-
-- **Isothermal**: $\tau(0) = T_w/T_e$ (prescribed)
-- **Adiabatic**: $\tau'(0) = 0$
-
-**Edge** ($\eta \to \infty$):
-
-$$f' = 1, \qquad \tau = 1$$
-
-[^choen_1955]: Cohen, C. B. & Reshotko, E. (1955). *Similar solutions for the compressible laminar boundary layer with heat transfer and pressure gradient*. NACA TN 1293. [PDF](https://apps.dtic.mil/sti/tr/pdf/ADA379809.pdf)
-[^white_2006]: White, F. M. (2006). *Viscous Fluid Flow*, 3rd ed. McGraw-Hill, New York.
-[^schlichting_2017]: Schlichting, H. & Gersten, K. (2017). *Boundary Layer Theory*, 9th ed. Springer. DOI: [10.1007/978-3-662-52919-5](https://doi.org/10.1007/978-3-662-52919-5)
-
+[^levy_1954]: Levy, S. (1954). Effect of large temperature changes (including viscous heating) upon laminar boundary layers with variable free-stream velocity. *Journal of the Aeronautical Sciences*, 21(7), 459–474. DOI: [10.2514/8.3088](https://doi.org/10.2514/8.3088)
+[^lees_1956]: Lees, L. (1956). Laminar heat transfer over blunt-nosed bodies at hypersonic flight speeds. *Jet Propulsion*, 26(4), 259–269. DOI: [10.2514/8.6977](https://doi.org/10.2514/8.6977)

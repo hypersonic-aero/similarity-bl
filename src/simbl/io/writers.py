@@ -22,15 +22,14 @@ if TYPE_CHECKING:
     from simbl.solver.main import ShootingResult
     from simbl.solver.options import SolverOptions
     from simbl.solver.solution import SimilaritySolution
+    from simbl.solver.wall_quantities import WallQuantities
 
 from simbl.io.json_writer import _write_json
-from simbl.io.tecplot_writer import _write_tecplot
 
 # --------------------------------------------------
 # writer registry: maps file extension --> writer function
 # --------------------------------------------------
 _WRITERS = {
-    "dat": _write_tecplot,
     "json": _write_json,
 }
 
@@ -53,6 +52,8 @@ def write(
     problem: SimilarityInputs | None = None,
     solver_options: SolverOptions | None = None,
     shooting_result: ShootingResult | None = None,
+    wall_quantities: WallQuantities | None = None,
+    station: dict[str, float] | None = None,
 ) -> Path:
     """Write solution to file, format auto-detected from extension
 
@@ -62,6 +63,9 @@ def write(
         problem (SimilarityInputs, optional): Problem specification for metadata.
         solver_options (SolverOptions, optional): Numerical solver settings for provenance metadata.
         shooting_result (ShootingResult, optional): Convergence info for metadata.
+        wall_quantities (WallQuantities, optional): Engineering wall quantities for metadata.
+        station (dict, optional): Station of an edge distribution the solution belongs to
+            (x, xi, beta, ...), for metadata.
 
     Returns:
         Path: Path to the written file.
@@ -91,6 +95,8 @@ def write(
         problem=problem,
         solver_options=solver_options,
         shooting_result=shooting_result,
+        wall_quantities=wall_quantities,
+        station=station,
     )
 
     return fname

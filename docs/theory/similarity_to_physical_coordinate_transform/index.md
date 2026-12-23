@@ -1,106 +1,49 @@
 # Similarity to Physical Coordinate Transform
 
-The Falkner-Skan and Falkner-Skan-Cooke solvers return profiles on $\eta$. This transform maps those profiles to physical $y$.
+The solver returns profiles as functions of the similarity variable $\eta$. Comparing them with
+CFD or experiment needs the physical wall distance $y$. Both equation families use the
+Levy-Lees variables, so the inverse of the Levy-Lees transformation maps $\eta$ to $y$ for both:
+`simbl.transform.eta2y` and the CLI command `simbl eta2y` evaluate it.
 
-## Conventions
+!!! note "Other transformations"
+    The Illingworth-Stewartson transformation leads to the same similarity variable, so it
+    would give the same map from $\eta$ to $y$; simbl does not use it.
 
-The similarity solutions use the nondimensional temperature profile
+## Inverse map
 
-$$
-\tau(\eta) = \frac{T(\eta)}{T_e}
-$$
-
-where $T_e$ is the boundary-layer edge temperature at the streamwise station of
-interest. For a perfect gas boundary layer with $\partial p/\partial y = 0$,
-the density relation is
-
-$$
-\rho = \frac{\rho_e}{\tau}
-$$
-
-(For the derivation see [Levy-Lees](../falkner_skan/derivation.md) and
-[Illingworth-Stewartson](../falkner_skan/derivation_is.md).)
-
-The edge velocity is represented by the Falkner-Skan power law
+The Levy-Lees similarity variable weights the wall distance with the density,
 
 $$
-u_e(x) = Cx^m
+\eta = \frac{\rho_eU_e}{\sqrt{2\xi}}\int_0^y\frac{\rho}{\rho_e}\,d\tilde{y},
+\qquad
+\xi = \int_0^x\rho_eU_e\mu_e\,d\tilde{x}.
 $$
 
-and the Hartree pressure-gradient parameter is
+At constant pressure $\rho_e/\rho = T/T_e = \Theta$, and inverting the integral gives $y$ from the
+temperature profile:
 
 $$
-\beta_H = \frac{2m}{m+1}
+y = \frac{\sqrt{2\xi}}{\rho_eU_e}\int_0^\eta\frac{\rho_e}{\rho}\,d\tilde{\eta}
+= \frac{\sqrt{2\xi}}{\rho_eU_e}\int_0^\eta\frac{T}{T_e}\,d\tilde{\eta}.
 $$
 
-## General Inverse Form
+The hot gas near a heated or adiabatic wall stretches the profile in $y$. The length scale
+$\sqrt{2\xi}/(\rho_eU_e)$ needs $\xi$, an integral over the edge state upstream of the station. The
+[Levy-Lees page](levy_lees.md) gives the forms of $\xi$ that `eta2y` uses and when they are exact.
+In the swept branch the scale uses the chordwise edge velocity $U_e$, not $Q_e$.
 
-Both implemented transforms are density-weighted wall-normal coordinates. After
-differentiating the chosen definition of $\eta$ with respect to $y$, the density
-factor is replaced using $\rho = \rho_e/\tau$. The remaining factors depend only
-on the local station and the selected transform, so they are collected into a
-single inverse length scale $\eta_s$.
-
-With that notation, both implemented transforms can be written locally as
+The integral thicknesses follow from the same scale. With $\rho u/(\rho_eU_e) = f'/\Theta$,
 
 $$
-\frac{\partial \eta}{\partial y} = \frac{\eta_s}{\tau}
+\theta = \frac{\sqrt{2\xi}}{\rho_eU_e}\int_0^\infty f'(1-f')\,d\eta,
+\qquad
+\delta^* = \frac{\sqrt{2\xi}}{\rho_eU_e}\int_0^\infty\left(\Theta - f'\right)d\eta.
 $$
 
-The scale $\eta_s$ is therefore not an additional assumption. It is just the
-coefficient multiplying $1/\tau$ after the coordinate transform has been
-differentiated. Its exact definition is different for the Levy-Lees and
-Illingworth-Stewartson transforms.
+The solution objects return the integrals in $\eta$ (`momentum_thickness()`, `displacement_thickness()`); the
+momentum-thickness integrand does not contain $\Theta$, while the displacement thickness grows
+with the density defect $\Theta - 1$.
 
-??? note "Levy-Lees: η definition and η_s"
-
-    $$
-    \eta = \sqrt{\frac{(m+1)\rho_e u_e}{2\mu_e x}}\int_0^y \frac{\rho}{\rho_e}\,dy'
-    $$
-
-    Differentiating with respect to $y$ and substituting $\rho/\rho_e = 1/\tau$:
-
-    $$
-    \frac{\partial\eta}{\partial y} = \frac{1}{\tau}\underbrace{\sqrt{\frac{(m+1)\rho_e u_e}{2\mu_e x}}}_{\eta_{s,LL}}
-    $$
-
-??? note "Illingworth-Stewartson: η definition and η_s"
-
-    $$
-    \eta = \sqrt{\frac{(m+1)u_e}{2\nu_{ref}x}}\int_0^y \frac{\rho}{\rho_e}\,dy'
-    $$
-
-    where $\nu_{ref} = \mu_{ref}/\rho_{ref}$ is a prescribed reference kinematic viscosity
-    (defaults to the local edge value $\nu_e = \mu_e/\rho_e$).
-
-    Differentiating with respect to $y$ and substituting $\rho/\rho_e = 1/\tau$:
-
-    $$
-    \frac{\partial\eta}{\partial y} = \frac{1}{\tau}\underbrace{\sqrt{\frac{(m+1)u_e}{2\nu_{ref}x}}}_{\eta_{s,IS}}
-    $$
-
-    With the default reference state ($\nu_{ref} = \nu_e$), $\eta_{s,IS} = \eta_{s,LL}$.
-
-Inverting gives
-
-$$
-\frac{\partial y}{\partial \eta} = \frac{\tau}{\eta_s}
-$$
-
-Integrating from the wall, where $\eta = 0$ and $y = 0$,
-
-$$
-y(\eta) = \frac{1}{\eta_s}\int_0^\eta \tau(\hat{\eta})\,d\hat{\eta}
-$$
-
-Thus the transform has two pieces:
-
-1. Compute the scale $\eta_s$ for the chosen similarity transformation.
-2. Integrate $\tau(\eta)$ over the similarity grid.
-
-## Available Transforms
-
-| Transform | Use |
+| Page | Contents |
 |---|---|
-| [Levy-Lees](levy_lees.md) | Default inverse map for the `falkner_skan` equation family |
-| [Illingworth-Stewartson](illingworth_stewartson.md) | Default inverse map for the `falkner_skan_cooke` equation family |
+| [Levy-Lees](levy_lees.md) | Inverse map for a flat plate and a power-law edge; what `eta2y` computes |

@@ -1,0 +1,6 @@
+/* center Mermaid diagrams in the content column: the theme renders each diagram into a
+   closed shadow root of the .mermaid element, so the element itself centers its content */
+.md-typeset .mermaid {
+  display: flex;
+  justify-content: center;
+}

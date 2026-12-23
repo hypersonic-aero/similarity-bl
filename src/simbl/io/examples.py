@@ -20,7 +20,7 @@ EXAMPLES_REGISTRY: dict[str, tuple[str, str]] = {
     ),
     "wedge_mach3": (
         "wedge_mach3.toml",
-        "Mach 3 wedge - favourable pressure gradient (beta=0.33)",
+        "Mach 3 wedge - uniform edge behind the attached shock (beta=0)",
     ),
     "swept_plate_mach6": (
         "swept_plate_mach6.toml",

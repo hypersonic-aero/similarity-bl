@@ -19,14 +19,23 @@ from numpy.typing import NDArray
 class SimilaritySolution:
     """Validated similarity profiles produced by a SIMBL solver."""
 
+    # similarity profile coordinate
     eta: NDArray[np.float64]
+    # streamwise velocity similarity profile
     f: NDArray[np.float64]
+    # derivative of the streamwise velocity similarity profile
     fp: NDArray[np.float64]
+    # second derivative of the streamwise velocity similarity profile
     fpp: NDArray[np.float64]
-    tau: NDArray[np.float64]
-    taup: NDArray[np.float64]
+    # temperature similarity profile
+    theta: NDArray[np.float64]
+    # derivative of the temperature similarity profile
+    thetap: NDArray[np.float64]
+    # metadata about the similarity solution
     metadata: dict[str, Any]
+    # crossflow similarity profile
     g: NDArray[np.float64] | None = None
+    # derivative of the crossflow similarity profile
     gp: NDArray[np.float64] | None = None
 
     def __post_init__(self) -> None:
@@ -38,8 +47,8 @@ class SimilaritySolution:
             "f": self.f,
             "fp": self.fp,
             "fpp": self.fpp,
-            "tau": self.tau,
-            "taup": self.taup,
+            "theta": self.theta,
+            "thetap": self.thetap,
         }
         for name, values in profiles.items():
             if values.ndim != 1:

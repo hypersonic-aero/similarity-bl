@@ -32,13 +32,12 @@ class LookupTable:
     - Falkner-Skan with adiabatic wall
     - Falkner-Skan with isothermal wall
     - Falkner-Skan-Cooke with adiabatic wall
-    - Falkner-Skan-Cooke with isothermal wall
 
     Seed data is shipped with the package and is read only.
 
     Args:
         key_fields (list[str]): Field names that form the lookup key (e.g. ["mach", "beta"])
-        value_fields (list[str]): Field names for stored values (e.g. ["fpp_wall", "g_wall"])
+        value_fields (list[str]): Field names for stored values (e.g. ["fpp_wall", "theta_aw"])
         default_values (list[float]): Fallback values when table is empty (e.g. [0.615, 3.69] for adiabatic flat plate)
         fname (str): JSON filename for lookup table data (e.g. "fsc_lookup.json")
     """
@@ -131,9 +130,9 @@ class LookupTable:
         values = []
 
         # extract points and values from entries based on key_fields and value_fields
-        # example: self._entries = [{"mach": 4.0, "beta": 0.0, "fpp_wall": 0.615, "g_wall": 3.69}, ...]
+        # example: self._entries = [{"mach": 4.0, "beta": 0.0, "fpp_wall": 0.615, "theta_aw": 3.69}, ...]
         # key_fields = ["mach", "beta"]
-        # value_fields = ["fpp_wall", "g_wall"]
+        # value_fields = ["fpp_wall", "theta_aw"]
         # points = [[4.0, 0.0], ...]
         # values = [[0.615, 3.69], ...]
         #
@@ -225,7 +224,7 @@ class LookupTable:
         # 1e-10 prevents division by zero
         weights = 1.0 / (distances[nearest_idx] + 1e-10)
         # normalize weights so they sum to 1
-        weights = weights/weights.sum()
+        weights = weights / weights.sum()
 
         # weighted average of the k nearest neighbor values
         n_values = self._values.shape[1]
@@ -234,5 +233,3 @@ class LookupTable:
             interpolated_values += weights[i] * self._values[nearest_idx[i]]
 
         return interpolated_values
-
-

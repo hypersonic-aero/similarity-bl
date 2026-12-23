@@ -3,7 +3,7 @@
 Compressible similarity boundary layer solver with Falkner-Skan and Falkner-Skan-Cooke support.
 
 [![Test](https://github.com/hypersonic-aero/similarity-bl/actions/workflows/test.yml/badge.svg)](https://github.com/hypersonic-aero/similarity-bl/actions/workflows/test.yml)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20648457.svg)](https://doi.org/10.5281/zenodo.20648457)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20648456.svg)](https://doi.org/10.5281/zenodo.20648456)
 [![PyPI](https://img.shields.io/pypi/v/similarity-bl)](https://pypi.org/project/similarity-bl/)
 [![Docs](https://img.shields.io/badge/docs-zensical-blue)](https://hypersonic-aero.github.io/similarity-bl/)
 [![License](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
@@ -63,10 +63,10 @@ If you use `simbl` in your research, please cite it:
 }
 ```
 
-## Validation and Verification
+## Verification and Validation
 
-Reproducible VnV cases comparing `simbl` against independent reference data
-are in [`vnv/`](vnv/README.md).
+Verification and validation cases, which check `simbl` against exact results and
+independent reference data, follow in a later release.
 
 ## Code Style
 

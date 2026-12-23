@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from flow_state.transport import get_transport_model
+from gas_models.transport import get_transport_model
 
 from simbl import SimilarityInputs, solve_similarity
 from simbl.solver import main as solver_main
@@ -20,7 +20,7 @@ from simbl.solver.falkner_skan import builder, solution
 def test_solve_similarity_uses_injected_viscosity_model(monkeypatch) -> None:
     """An injected viscosity model should bypass string-based construction."""
 
-    # build an existing flow-state model and a minimal similarity problem
+    # build an existing gas-models model and a minimal similarity problem
     visc_model = get_transport_model("keyes")
     inputs = SimilarityInputs(mach_edge=4.0, temp_edge=300.0)
     captured_models = []
@@ -30,7 +30,7 @@ def test_solve_similarity_uses_injected_viscosity_model(monkeypatch) -> None:
         captured_models.append(received_model)
         return object()
 
-    expected_result = SimpleNamespace(converged=True)
+    expected_result = SimpleNamespace(converged=True, iterations=0, attempts=[])
     expected_solution = SimpleNamespace(fpp=[0.5])
 
     def _unexpected_factory(*args, **kwargs):
@@ -40,8 +40,9 @@ def test_solve_similarity_uses_injected_viscosity_model(monkeypatch) -> None:
     monkeypatch.setattr(
         solver_main,
         "shooting_method",
-        lambda solver_problem, options: expected_result,
+        lambda solver_problem, options, **kwargs: expected_result,
     )
+    monkeypatch.setattr(solver_main, "profile_result", lambda result, solver_problem: result)
     monkeypatch.setattr(solution, "build_solution", lambda result: expected_solution)
     monkeypatch.setattr(solver_main, "get_transport_model", _unexpected_factory)
 
@@ -57,7 +58,7 @@ def test_solve_similarity_uses_injected_viscosity_model(monkeypatch) -> None:
 def test_solve_similarity_constructs_configured_viscosity_model(monkeypatch) -> None:
     """String-based callers should retain the existing model factory path."""
 
-    # build the configured model returned by the flow-state registry
+    # build the configured model returned by the gas-models registry
     expected_model = get_transport_model("keyes")
     inputs = SimilarityInputs(
         mach_edge=4.0,
@@ -76,7 +77,7 @@ def test_solve_similarity_constructs_configured_viscosity_model(monkeypatch) -> 
         captured_models.append(received_model)
         return object()
 
-    expected_result = SimpleNamespace(converged=True)
+    expected_result = SimpleNamespace(converged=True, iterations=0, attempts=[])
     expected_solution = SimpleNamespace(fpp=[0.5])
 
     monkeypatch.setattr(solver_main, "get_transport_model", _known_factory)
@@ -84,8 +85,9 @@ def test_solve_similarity_constructs_configured_viscosity_model(monkeypatch) -> 
     monkeypatch.setattr(
         solver_main,
         "shooting_method",
-        lambda solver_problem, options: expected_result,
+        lambda solver_problem, options, **kwargs: expected_result,
     )
+    monkeypatch.setattr(solver_main, "profile_result", lambda result, solver_problem: result)
     monkeypatch.setattr(solution, "build_solution", lambda result: expected_solution)
 
     # solve through the existing string configuration path
