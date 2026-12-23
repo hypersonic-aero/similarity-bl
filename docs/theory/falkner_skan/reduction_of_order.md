@@ -1,166 +1,106 @@
 # Reduction of Order
 
-Starting from the [derived ODEs](derivation.md):
+This page turns the locally similar equations of the [derivation](derivation.md) into the
+first-order system that `simbl.solver.falkner_skan.ode.bl_ode` integrates. The momentum
+equation and the energy equation in the temperature form are
 
-$$(Cf'')' + ff'' + \beta_H(\tau - f'^2) = 0$$
+$$
+\left(Cf''\right)' + ff'' + \beta\left[\Theta - (f')^2\right] = 0,
+$$
 
-$$\left(\frac{C}{\mathrm{Pr}}\tau'\right)' + f\tau'
-+ (\gamma-1)M_e^2\!\left[Cf''^2 - \beta_H\tau f'\right] = 0$$
+$$
+\left(\frac{C}{Pr}\Theta'\right)' + f\Theta' + (\gamma-1)M_e^2C(f'')^2
+= (\gamma-1)M_e^2\beta f'\left[\Theta - (f')^2\right],
+$$
 
-where $C = \rho\mu/(\rho_e\mu_e)$ is the Chapman–Rubesin factor, $f' = u/u_e$ the
-dimensionless velocity, $\tau = T/T_e$ the dimensionless temperature, and all primes
-denote differentiation with respect to the wall-normal similarity variable $\eta$.
+where primes denote $d/d\eta$. For $\beta = 0$ they are the flat-plate equations; the
+right-hand side and the pressure-gradient term of the momentum equation are what local
+similarity adds for $\beta\neq 0$.
 
-## Chapman–Rubesin factor
+## Chapman-Rubesin parameter
 
-For a perfect gas $\rho/\rho_e = 1/\tau$, so the Chapman–Rubesin factor simplifies to:
+For a perfect gas at constant pressure $\rho/\rho_e = 1/\Theta$, so with $\mu = \mu(T)$ and
+$T = T_e\Theta$
 
-$$C = \frac{\rho\mu}{\rho_e\mu_e} = \frac{\mu}{\mu_e\tau}$$
+$$
+C = \frac{\rho\mu}{\rho_e\mu_e} = \frac{\mu(T_e\Theta)}{\mu_e\Theta}.
+$$
 
-Differentiating with respect to $\eta$ via the quotient rule:
+$C$ depends on the solution through $\Theta$, and the outer derivatives of both equations act
+on products with $C$: on $Cf''$ and on $(C/Pr)\Theta'$.
 
-$$C' = \frac{d}{d\eta}\!\left(\frac{\mu}{\mu_e\tau}\right)
-= \frac{1}{\mu_e}\frac{\mu'\tau - \mu\tau'}{\tau^2}$$
+## Fluxes as unknowns
 
-## Expanding the compound derivatives
+Expanding these derivatives by the product rule, $(Cf'')' = C'f'' + Cf'''$, would bring in
+$C' = (dC/d\Theta)\,\Theta'$, and with it the derivative $d\mu/dT$ of the viscosity law. The
+products themselves are taken as unknowns instead, so that no derivative of $C$ appears. The
+unknowns are
 
-Applying the product rule to $(Cf'')'$ and $\bigl(C\tau'/\mathrm{Pr}\bigr)'$:
+$$
+\begin{aligned}
+Y_0 &= f, \\
+Y_1 &= f', \\
+Y_2 &= Cf'', \\
+Y_3 &= \Theta, \\
+Y_4 &= \frac{C}{Pr}\Theta'.
+\end{aligned}
+$$
 
-$$(Cf'')' = C'f'' + Cf'''$$
+$Y_2$ is the shear stress and $Y_4$ the heat flux in the transformed variables. The velocity
+and temperature gradients follow from them,
 
-$$\left(\frac{C}{\mathrm{Pr}}\tau'\right)' = \frac{C'}{\mathrm{Pr}}\tau' + \frac{C}{\mathrm{Pr}}\tau''$$
+$$
+f'' = \frac{Y_2}{C},\qquad \Theta' = Pr\,\frac{Y_4}{C},
+$$
 
-Substituting into the two ODEs:
+so that $ff'' = Y_0Y_2/C$, $f\Theta' = Pr\,Y_0Y_4/C$ and $C(f'')^2 = Y_2^2/C$. With these, the
+momentum equation is $Y_2' = -Y_0Y_2/C - \beta(Y_3 - Y_1^2)$, and the energy equation is
+$Y_4' = -Pr\,Y_0Y_4/C - (\gamma-1)M_e^2Y_2^2/C + (\gamma-1)M_e^2\beta Y_1(Y_3 - Y_1^2)$.
 
-$$C'f'' + Cf''' + ff'' + \beta_H(\tau - f'^2) = 0$$
-
-$$\frac{C'}{\mathrm{Pr}}\tau' + \frac{C}{\mathrm{Pr}}\tau'' + f\tau'
-+ (\gamma-1)M_e^2\!\left[Cf''^2 - \beta_H\tau f'\right] = 0$$
-
-## Substituting C and C'
-
-Replacing $C = \mu/(\mu_e\tau)$ and $C' = (\mu'\tau - \mu\tau')/(\mu_e\tau^2)$:
-
-**Momentum:**
-
-$$\frac{\mu'\tau - \mu\tau'}{\mu_e\tau^2}\,f''
-+ \frac{\mu}{\mu_e\tau}\,f'''
-+ ff'' + \beta_H(\tau - f'^2) = 0$$
-
-**Energy:**
-
-$$\frac{(\mu'\tau - \mu\tau')}{\mathrm{Pr}\,\mu_e\tau^2}\,\tau'
-+ \frac{\mu}{\mathrm{Pr}\,\mu_e\tau}\,\tau''
-+ f\tau'
-+ (\gamma-1)M_e^2\!\left[\frac{\mu}{\mu_e\tau}\,f''^2 - \beta_H\tau f'\right] = 0$$
-
-## Isolating the highest derivatives
-
-### Momentum
-
-Multiply by $\mu_e$:
-
-$$\frac{\mu'\tau - \mu\tau'}{\tau^2}\,f''
-+ \frac{\mu}{\tau}\,f'''
-+ \mu_e ff'' + \mu_e\beta_H(\tau - f'^2) = 0$$
-
-Multiply by $\tau/\mu$:
-
-$$\frac{\mu'\tau - \mu\tau'}{\mu\tau}\,f''
-+ f'''
-+ \frac{\mu_e\tau}{\mu}\,ff''
-+ \frac{\mu_e\tau}{\mu}\,\beta_H(\tau - f'^2) = 0$$
-
-Noting that $\mu_e\tau/\mu = 1/C$ and $(\mu'\tau - \mu\tau')/(\mu\tau) = \mu'/\mu - \tau'/\tau$, and rearranging:
-
-$$\boxed{f''' = \frac{\tau'}{\tau}\,f'' - \frac{\mu'}{\mu}\,f'' - \frac{ff''}{C} - \frac{\beta_H(\tau - f'^2)}{C}}$$
-
-### Energy
-
-Multiply by $\mu_e$:
-
-$$\frac{(\mu'\tau - \mu\tau')}{\mathrm{Pr}\,\tau^2}\,\tau'
-+ \frac{\mu}{\mathrm{Pr}\,\tau}\,\tau''
-+ \mu_e f\tau'
-+ (\gamma-1)M_e^2\!\left[\frac{\mu}{\tau}\,f''^2 - \beta_H\mu_e\tau f'\right] = 0$$
-
-Multiply by $\mathrm{Pr}\,\tau/\mu$, using $\mu_e\tau/\mu = 1/C$ and $\mu_e\tau^2/\mu = \tau/C$:
-
-$$\frac{(\mu'\tau - \mu\tau')}{\mu\tau}\,\tau'
-+ \tau''
-+ \frac{\mathrm{Pr}\,f\tau'}{C}
-+ \mathrm{Pr}(\gamma-1)M_e^2\!\left[f''^2 - \frac{\beta_H\tau f'}{C}\right] = 0$$
-
-Applying $(\mu'\tau - \mu\tau')/(\mu\tau) = \mu'/\mu - \tau'/\tau$ and rearranging:
-
-$$\boxed{\tau'' = \frac{\tau'^2}{\tau} - \frac{\mu'\tau'}{\mu}
-- \frac{\mathrm{Pr}\,f\tau'}{C}
-- \mathrm{Pr}(\gamma-1)M_e^2\!\left[f''^2 - \frac{\beta_H\tau f'}{C}\right]}$$
-
-## Viscosity derivatives
-
-The $\mu'/\mu$ term requires the derivative of viscosity with respect to $\eta$.
-By the chain rule:
-
-$$\mu' = \frac{d\mu}{d\eta} = \frac{d\mu}{dT}\frac{dT}{d\eta}$$
-
-Since $T = T_e\tau(\eta)$:
-
-$$\frac{dT}{d\eta} = T_e\frac{d\tau}{d\eta} = T_e\tau'$$
-
-Therefore:
-
-$$\mu' = \frac{d\mu}{dT}\,T_e\tau'$$
-
-Substituting into the expressions above:
-
-!!! success ""
-
-    $$f''' = \frac{\tau'}{\tau}\,f''
-    - \frac{T_e}{\mu}\frac{d\mu}{dT}\,\tau'f''
-    - \frac{ff''}{C}
-    - \frac{\beta_H(\tau - f'^2)}{C}$$
-
-    $$\tau'' = \frac{\tau'^2}{\tau}
-    - \frac{T_e}{\mu}\frac{d\mu}{dT}\,\tau'^2
-    - \frac{\mathrm{Pr}\,f\tau'}{C}
-    - \mathrm{Pr}(\gamma-1)M_e^2\!\left[f''^2 - \frac{\beta_H\tau f'}{C}\right]$$
-
-## State variables
-
-The third-order equation in $f$ and the second-order equation in $\tau$ yield a
-fifth-order system. Define:
-
-$$y_1 = f, \qquad y_2 = f', \qquad y_3 = f'', \qquad y_4 = \tau, \qquad y_5 = \tau'$$
-
-## First-order ODE system
-
-Using the state variables and the expressions above, with $T = T_e y_4$ and
-$C = \mu(T)/(\mu_e y_4)$:
+## First-order system
 
 !!! info ""
 
-    $$y_1' = y_2$$
+    $$
+    \begin{aligned}
+    Y_0' &= Y_1,\\
+    Y_1' &= \frac{Y_2}{C},\\
+    Y_2' &= -\frac{Y_0Y_2}{C} - \beta\left(Y_3 - Y_1^2\right),\\
+    Y_3' &= Pr\,\frac{Y_4}{C},\\
+    Y_4' &= -Pr\,\frac{Y_0Y_4}{C} - (\gamma-1)M_e^2\frac{Y_2^2}{C}
+    + (\gamma-1)M_e^2\beta\,Y_1\left(Y_3 - Y_1^2\right),\\
+    C &= \frac{\mu(T_eY_3)}{\mu_eY_3}.
+    \end{aligned}
+    $$
 
-    $$y_2' = y_3$$
+$C$ enters only algebraically, through the viscosity $\mu(T)$ itself. The viscosity law is never
+differentiated, so any law that is continuous in $T$ can be used. A law whose derivative
+$d\mu/dT$ jumps, such as Sutherland's law with a linear branch at low temperature, gives a
+right-hand side that is still continuous in $\eta$; with $d\mu/dT$ in the equations, the
+right-hand side would jump where the layer crosses the kink.
 
-    $$y_3' = \frac{y_5}{y_4}\,y_3
-    - \frac{T_e}{\mu}\frac{d\mu}{dT}\,y_5 y_3
-    - \frac{y_1 y_3 + \beta_H(y_4 - y_2^2)}{C}$$
-
-    $$y_4' = y_5$$
-
-    $$y_5' = \frac{y_5^2}{y_4}
-    - \frac{T_e}{\mu}\frac{d\mu}{dT}\,y_5^2
-    - \frac{\mathrm{Pr}\,y_1 y_5}{C}
-    - \mathrm{Pr}(\gamma-1)M_e^2\!\left[y_3^2 - \frac{\beta_H y_4 y_2}{C}\right]$$
+In the code, $Y_k$ is the array element `y[k]`. The code bounds $T\geq 1\ \mathrm{K}$,
+$\Theta\geq 10^{-10}$ and $C\geq 10^{-10}$ when it evaluates $C$, so that trial steps of the
+iteration with unphysical values can be evaluated; the bounds are not active in a physical
+solution.
 
 ## Boundary conditions
 
-$$\eta = 0:\quad f = 0,\quad f' = 0,\quad
-\tau = \tau_w\ \text{(isothermal)}$$
+$$
+\begin{aligned}
+\eta = 0:&\quad Y_0 = 0,\quad Y_1 = 0, \\
+&\quad Y_3 = \Theta_w\ \text{(isothermal)}\ \text{or}\ Y_4 = 0\ \text{(adiabatic)}; \\
+\eta = \eta_{\max}:&\quad Y_1 = 1,\quad Y_3 = 1.
+\end{aligned}
+$$
 
-$$\eta \to \infty:\quad f' \to 1,\quad \tau \to 1$$
+Two wall values are unknown: $\boldsymbol{s} = (Y_2(0),\ Y_4(0))$ for an isothermal wall and
+$\boldsymbol{s} = (Y_2(0),\ Y_3(0))$ for an adiabatic wall. Shooting finds them with a Newton
+iteration on the two edge conditions; the `bvp` method solves for the whole profile at once.
 
-For an adiabatic wall, replace $\tau = \tau_w$ at $\eta = 0$ with $\tau' = 0$ at $\eta = 0$.
+## Reported profiles and wall values
 
+simbl reports the profiles $f$, $f'$, $f''$, $\Theta$ and $\Theta'$ and the wall values
+$f''(0) = Y_2(0)/C_w$, $\Theta_w$ and $\Theta'(0) = Pr\,Y_4(0)/C_w$, formed from the fluxes with
+$C$ at each point. The initial guesses (lookup tables, user guesses) are given as $f''(0)$ and
+$\Theta_w$ or $\Theta'(0)$, and are converted to $\boldsymbol{s}$ in the same way.

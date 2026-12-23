@@ -44,7 +44,7 @@ def _read_json(path: Path) -> SimilaritySolution:
         raise TypeError("SIMBL JSON profiles must be an object")
 
     # require the canonical profile variables produced by SIMBL solvers
-    required_names = ("eta", "f", "fp", "fpp", "tau", "taup")
+    required_names = ("eta", "f", "fp", "fpp", "theta", "thetap")
     missing_names = [name for name in required_names if name not in profiles]
     if missing_names:
         missing = ", ".join(missing_names)
@@ -62,8 +62,8 @@ def _read_json(path: Path) -> SimilaritySolution:
         f=arrays["f"],
         fp=arrays["fp"],
         fpp=arrays["fpp"],
-        tau=arrays["tau"],
-        taup=arrays["taup"],
+        theta=arrays["theta"],
+        thetap=arrays["thetap"],
         metadata=dict(metadata),
         g=crossflow.get("g"),
         gp=crossflow.get("gp"),

@@ -1,180 +1,103 @@
 # Reduction of Order
 
-Starting from the [FSC ODEs](index.md):
+This page turns the locally similar equations of the [derivation](derivation.md) into the
+first-order system that `simbl.solver.falkner_skan_cooke.ode.bl_ode` integrates. The momentum
+equations and the energy equation in the total-enthalpy form are
 
-$$(Cf'')' + ff'' + \beta_H(\tau - f'^2) = 0$$
+$$
+\left(Cf''\right)' + ff'' + \beta\left[\Theta - (f')^2\right] = 0,
+\qquad
+\left(Cg'\right)' + fg' = 0,
+$$
 
-$$(Cg')' + fg' = 0$$
+$$
+\left(\frac{C}{Pr}S'\right)' + fS'
++ \frac{2\lambda}{1+\lambda}\left[\left(1-\frac{1}{Pr}\right)C\left(f'f''\cos^2\psi_p + gg'\sin^2\psi_p\right)\right]' = 0,
+$$
 
-$$\begin{aligned}
-&\left(\frac{C}{\mathrm{Pr}}\tau'\right)'
-+ (S-1)\left(C(f'^2)'\right)'
-+ (K-1)S\left(C(g^2)'\right)' \\
-&\quad + f\!\left[\tau' + (S-1)(f'^2)' + (K-1)S(g^2)'\right] = 0
-\end{aligned}$$
+with $S = h_0/h_{0,e}$, $\lambda = \frac{\gamma-1}{2}M_e^2$, $M_e = Q_e/a_e$, and primes for $d/d\eta$.
+The closure gives the temperature ratio,
 
-where $C = \rho\mu/(\rho_e\mu_e)$, $f' = u/u_e$, $g = w/w_e$, $\tau = T/T_e$, and all
-primes denote differentiation with respect to $\eta$.
+$$
+(1+\lambda)S = \Theta + \lambda\cos^2\psi_p(f')^2 + \lambda\sin^2\psi_p\,g^2,
+$$
 
-## Chapman–Rubesin factor
+and the Chapman-Rubesin parameter is, as in the [planar case](../falkner_skan/reduction_of_order.md),
+$C = \mu(T_e\Theta)/(\mu_e\Theta)$.
 
-For a perfect gas $\rho/\rho_e = 1/\tau$, so the Chapman–Rubesin factor simplifies to:
+## Fluxes as unknowns
 
-$$C = \frac{\rho\mu}{\rho_e\mu_e} = \frac{\mu}{\mu_e\tau}$$
+The outer derivatives act on $Cf''$, on $Cg'$ and on the sum of the conduction and the
+viscous-work flux of the energy equation. As in the planar case, these products are taken as
+unknowns, so that $d\mu/dT$ is not needed:
 
-Differentiating with respect to $\eta$ via the quotient rule:
+$$
+Y_0 = f,\quad Y_1 = f',\quad Y_2 = Cf'',\quad Y_3 = g,\quad Y_4 = Cg',\quad Y_5 = S,
+$$
 
-$$C' = \frac{d}{d\eta}\!\left(\frac{\mu}{\mu_e\tau}\right)
-= \frac{1}{\mu_e}\frac{\mu'\tau - \mu\tau'}{\tau^2}$$
+$$
+Y_6 = \frac{C}{Pr}S' + \frac{2\lambda}{1+\lambda}\left(1-\frac{1}{Pr}\right)C\left(f'f''\cos^2\psi_p + gg'\sin^2\psi_p\right).
+$$
 
-and therefore:
+With $Cf'f'' = Y_1Y_2$ and $Cgg' = Y_3Y_4$, the definition of $Y_6$ gives the gradient of $S$,
 
-$$\frac{C'}{C} = \frac{\mu'}{\mu} - \frac{\tau'}{\tau}$$
+$$
+S' = \frac{Pr}{C}\left[Y_6 - \frac{2\lambda}{1+\lambda}\left(1-\frac{1}{Pr}\right)\left(Y_1Y_2\cos^2\psi_p + Y_3Y_4\sin^2\psi_p\right)\right],
+$$
 
-## Expanding the compound derivatives
+and the energy equation becomes $Y_6' = -Y_0S'$.
 
-Applying the product rule to each term:
-
-$$(Cf'')' = C'f'' + Cf'''$$
-
-$$(Cg')' = C'g' + Cg''$$
-
-$$\left(\frac{C}{\mathrm{Pr}}\tau'\right)' = \frac{C'}{\mathrm{Pr}}\tau' + \frac{C}{\mathrm{Pr}}\tau''$$
-
-$$\left(C(f'^2)'\right)' = \left(2Cf'f''\right)' = 2\!\left(C'f'f'' + Cf''^2 + Cf'f'''\right)$$
-
-$$\left(C(g^2)'\right)' = \left(2Cgg'\right)' = 2\!\left(C'gg' + Cg'^2 + Cgg''\right)$$
-
-Substituting into the three ODEs:
-
-**x-momentum:**
-
-$$C'f'' + Cf''' + ff'' + \beta_H(\tau - f'^2) = 0$$
-
-**z-momentum:**
-
-$$C'g' + Cg'' + fg' = 0$$
-
-**Energy:**
-
-$$\frac{C'}{\mathrm{Pr}}\tau' + \frac{C}{\mathrm{Pr}}\tau''
-+ 2(S-1)\!\left(C'f'f'' + Cf''^2 + Cf'f'''\right)
-+ 2(K-1)S\!\left(C'gg' + Cg'^2 + Cgg''\right)
-+ f\!\left[\tau' + 2(S-1)f'f'' + 2(K-1)Sgg'\right] = 0$$
-
-## Isolating the highest derivatives
-
-### x-momentum → $f'''$
-
-Divide by $C$ and rearrange, using $C'/C = \mu'/\mu - \tau'/\tau$:
-
-$$\boxed{f''' = \frac{\tau'}{\tau}\,f'' - \frac{\mu'}{\mu}\,f''
-- \frac{ff''}{C} - \frac{\beta_H(\tau - f'^2)}{C}}$$
-
-### z-momentum → $g''$
-
-Divide by $C$ and rearrange, using $C'/C = \mu'/\mu - \tau'/\tau$:
-
-$$\boxed{g'' = \frac{\tau'}{\tau}\,g' - \frac{\mu'}{\mu}\,g' - \frac{fg'}{C}}$$
-
-### Energy → $\tau''$
-
-Solve for $\tau''$, multiply by $\mathrm{Pr}/C$, and substitute $C'/C = \mu'/\mu - \tau'/\tau$:
-
-$$\boxed{\begin{aligned}
-\tau'' &= \frac{\tau'^2}{\tau} - \frac{\mu'\tau'}{\mu} - \frac{\mathrm{Pr}\,f\tau'}{C} \\
-&\quad - 2\mathrm{Pr}(S-1)\!\left[\left(\frac{\mu'}{\mu} - \frac{\tau'}{\tau}\right)f'f'' + f''^2 + f'f'''\right] \\
-&\quad - 2\mathrm{Pr}(K-1)S\!\left[\left(\frac{\mu'}{\mu} - \frac{\tau'}{\tau}\right)gg' + g'^2 + gg''\right] \\
-&\quad - \frac{2\mathrm{Pr}\,f}{C}\!\left[(S-1)f'f'' + (K-1)Sgg'\right]
-\end{aligned}}$$
-
-## Viscosity derivatives
-
-The $\mu'/\mu$ term requires the derivative of viscosity with respect to $\eta$.
-By the chain rule:
-
-$$\mu' = \frac{d\mu}{d\eta} = \frac{d\mu}{dT}\frac{dT}{d\eta}$$
-
-Since $T = T_e\tau(\eta)$:
-
-$$\frac{dT}{d\eta} = T_e\frac{d\tau}{d\eta} = T_e\tau'$$
-
-Therefore:
-
-$$\mu' = \frac{d\mu}{dT}\,T_e\tau'$$
-
-Substituting $\mu'/\mu = (T_e/\mu)(d\mu/dT)\,\tau'$ into the intermediate expressions gives the final forms:
-
-!!! success ""
-
-    $$f''' = \frac{\tau'}{\tau}\,f''
-    - \frac{T_e}{\mu}\frac{d\mu}{dT}\,\tau'f''
-    - \frac{ff''}{C}
-    - \frac{\beta_H(\tau - f'^2)}{C}$$
-
-    $$g'' = \frac{\tau'}{\tau}\,g'
-    - \frac{T_e}{\mu}\frac{d\mu}{dT}\,\tau'g'
-    - \frac{fg'}{C}$$
-
-    $$\begin{aligned}
-    \tau'' &= \frac{\tau'^2}{\tau} - \frac{T_e}{\mu}\frac{d\mu}{dT}\,\tau'^2 - \frac{\mathrm{Pr}\,f\tau'}{C} \\
-    &\quad - 2\mathrm{Pr}(S-1)\!\left[\left(\frac{T_e}{\mu}\frac{d\mu}{dT} - \frac{1}{\tau}\right)\tau'f'f'' + f''^2 + f'f'''\right] \\
-    &\quad - 2\mathrm{Pr}(K-1)S\!\left[\left(\frac{T_e}{\mu}\frac{d\mu}{dT} - \frac{1}{\tau}\right)\tau'gg' + g'^2 + gg''\right] \\
-    &\quad - \frac{2\mathrm{Pr}\,f}{C}\!\left[(S-1)f'f'' + (K-1)Sgg'\right]
-    \end{aligned}$$
-
-where $\mu = \mu(T_e\tau)$ and $C = \mu/(\mu_e\tau)$ are evaluated locally at each $\eta$,
-and $f'''$ and $g''$ are computed first.
-
-## State variables
-
-The third-order equation in $f$, the second-order equation in $g$, and the second-order equation in
-$\tau$ yield a seventh-order system. Define:
-
-$$y_1 = f, \quad y_2 = f', \quad y_3 = f'', \quad y_4 = \tau, \quad y_5 = \tau', \quad y_6 = g, \quad y_7 = g'$$
-
-## First-order ODE system
+## First-order system
 
 !!! info ""
 
-    $$y_1' = y_2$$
+    $$
+    \begin{aligned}
+    Y_0' &= Y_1, & Y_1' &= \frac{Y_2}{C},\\
+    Y_2' &= -\frac{Y_0Y_2}{C} - \beta\left(\Theta - Y_1^2\right), & Y_3' &= \frac{Y_4}{C},\\
+    Y_4' &= -\frac{Y_0Y_4}{C}, & Y_5' &= S',\\
+    Y_6' &= -Y_0S',
+    \end{aligned}
+    $$
 
-    $$y_2' = y_3$$
+with $S'$ from the relation above, and $\Theta$ and $C$ from the closure:
 
-    $$y_3' = \frac{y_5}{y_4}\,y_3
-    - \frac{T_e}{\mu}\frac{d\mu}{dT}\,y_5 y_3
-    - \frac{y_1 y_3 + \beta_H(y_4 - y_2^2)}{C}$$
+$$
+\Theta = (1+\lambda)Y_5 - \lambda\left(Y_1^2\cos^2\psi_p + Y_3^2\sin^2\psi_p\right),
+\qquad
+C = \frac{\mu(T_e\Theta)}{\mu_e\Theta}.
+$$
 
-    $$y_4' = y_5$$
+As in the planar branch, only $\mu(T)$ enters, so any viscosity law that is continuous in $T$ can
+be used. In the code $Y_k$ is the array element `y[k]`, and $T\geq 1\ \mathrm{K}$,
+$\Theta\geq 10^{-10}$ and $C\geq 10^{-10}$ are bounded only so that unphysical trial steps can be
+evaluated.
 
-    $$\begin{aligned}
-    y_5' &= \frac{y_5^2}{y_4} - \frac{T_e}{\mu}\frac{d\mu}{dT}\,y_5^2 - \frac{\mathrm{Pr}\,y_1 y_5}{C} \\
-    &\quad - 2\mathrm{Pr}(S-1)\!\left[\left(\frac{T_e}{\mu}\frac{d\mu}{dT} - \frac{1}{y_4}\right)y_5 y_2 y_3 + y_3^2 + y_2 y_3'\right] \\
-    &\quad - 2\mathrm{Pr}(K-1)S\!\left[\left(\frac{T_e}{\mu}\frac{d\mu}{dT} - \frac{1}{y_4}\right)y_5 y_6 y_7 + y_7^2 + y_6 y_7'\right] \\
-    &\quad - \frac{2\mathrm{Pr}\,y_1}{C}\!\left[(S-1)y_2 y_3 + (K-1)S\,y_6 y_7\right]
-    \end{aligned}$$
-
-    $$y_6' = y_7$$
-
-    $$y_7' = \frac{y_5}{y_4}\,y_7
-    - \frac{T_e}{\mu}\frac{d\mu}{dT}\,y_5 y_7
-    - \frac{y_1 y_7}{C}$$
-
-where $C = \mu(T_e y_4)/(\mu_e y_4)$, $T = T_e y_4$, and $y_3'$, $y_7'$ are computed before $y_5'$.
+For $\psi_p = 0$ the crossflow drops out of $\Theta$ and $Y_6$, and $Y_0$, $Y_1$, $Y_2$, $Y_5$, $Y_6$
+solve the planar equations in the total-enthalpy form; $g$ then solves its own linear equation,
+with $g(\eta_{max}) = 1$ (the limit $\psi_p\to 0$).
 
 ## Boundary conditions
 
-**Wall** ($\eta = 0$):
+At the wall $Y_1 = Y_3 = 0$, so that $Y_6 = (C_w/Pr)S'(0)$, and an adiabatic wall is $Y_6 = 0$:
 
-$$y_1 = 0, \qquad y_2 = 0, \qquad y_6 = 0$$
+$$
+\begin{aligned}
+\eta = 0:&\quad Y_0 = 0,\quad Y_1 = 0,\quad Y_3 = 0, \\
+&\quad Y_5 = S_w\ \text{(isothermal)}\ \text{or}\ Y_6 = 0\ \text{(adiabatic)}; \\
+\eta = \eta_{\max}:&\quad Y_1 = 1,\quad Y_3 = 1,\quad Y_5 = 1,
+\end{aligned}
+$$
 
-- **Isothermal**: $y_4 = T_w/T_e$
-- **Adiabatic**: $y_5 = 0$
+with $S_w = \Theta_w/(1+\lambda)$. Three wall values are unknown:
+$\boldsymbol{s} = (Y_2(0),\ Y_4(0),\ Y_6(0))$ for an isothermal wall and
+$\boldsymbol{s} = (Y_2(0),\ Y_4(0),\ Y_5(0))$ for an adiabatic wall, where $Y_5(0) = S_{aw}$.
 
-**Edge** ($\eta \to \infty$):
+## Reported profiles and wall values
 
-$$y_2 = 1, \qquad y_4 = 1, \qquad y_6 = 1$$
-
-The unknown wall values $y_3(0) = f''(0)$, $y_7(0) = g'(0)$, and (for isothermal walls)
-$y_5(0) = \tau'(0)$ are determined by shooting to match the edge conditions.
-
+simbl reports $f$, $f'$, $f''$, $\Theta$, $\Theta'$, $g$ and $g'$, formed from the state with $C$
+at each point: $f'' = Y_2/C$, $g' = Y_4/C$, $\Theta$ from the closure, and
+$\Theta' = (1+\lambda)S' - 2\lambda\left(f'f''\cos^2\psi_p + gg'\sin^2\psi_p\right)$. At the wall
+this gives $\Theta_w = (1+\lambda)S_w$ and $\Theta'(0) = (1+\lambda)\,Pr\,Y_6(0)/C_w$. The initial
+guesses ($f''(0)$, $g'(0)$, and $\Theta_w$ or $\Theta'(0)$) are converted to $\boldsymbol{s}$ in the
+same way.

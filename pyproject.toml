@@ -32,13 +32,12 @@ dependencies = [
     "scipy>=1.10.0",
     "pydantic>=2.0.0",
     "tomli-w>=1.0.0",
-    "flowstate>=0.6.0",
+    "flowstate>=0.9.0",
+    "gas-models>=0.1.0",
+    "typer>=0.9.0",
 ]
 
 [project.optional-dependencies]
-cli = [
-    "typer>=0.9.0",
-]
 dev = [
     "pytest>=7.0",
     "pytest-cov>=4.0",

@@ -25,6 +25,7 @@ from simbl.solver import (
 from simbl.solver.bcs import WallBCType
 from simbl.solver.inputs import SimilarityInputs
 from simbl.solver.options import SolverOptions, default_options
+from simbl.solver.wall_quantities import WallQuantities, wall_quantities
 from simbl.transform import eta2y
 
 # --------------------------------------------------
@@ -55,6 +56,7 @@ __all__ = [
     "SolverOptions",
     "default_options",
     "WallBCType",
+    "WallQuantities",
     "__version__",
     "config_init",
     "config_load",
@@ -62,6 +64,6 @@ __all__ = [
     "config_to_inputs",
     "eta2y",
     "solve_similarity",
+    "wall_quantities",
     "write",
 ]
-

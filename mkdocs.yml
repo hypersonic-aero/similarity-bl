@@ -9,18 +9,20 @@ site_author: Christoph Hader
 site_description: Compressible similarity boundary layer solver
 
 # --------------------------------------------------
-# github repository
+# github repository (adds link in top right corner)
 # --------------------------------------------------
 repo_name: hypersonic-aero/similarity-bl
 repo_url: https://github.com/hypersonic-aero/similarity-bl
 edit_uri: edit/main/docs/
 
 # --------------------------------------------------
-# theme
+# theme configuration
+# uses Material for MkDocs: https://squidfunk.github.io/mkdocs-material/
 # --------------------------------------------------
 theme:
   name: material
-  variant: classic  
+  # color palette with 3-way toggle: auto (system), light, dark
+  # available colors: https://squidfunk.github.io/mkdocs-material/setup/changing-the-colors/
   palette:
     - media: "(prefers-color-scheme)"
       toggle:
@@ -40,16 +42,17 @@ theme:
       toggle:
         icon: material/weather-night
         name: Switch to system preference
+  # navigation and UI features
   features:
-    - navigation.tabs
-    - navigation.sections
-    - navigation.indexes
-    - navigation.top
-    - content.code.copy
-    - content.code.annotate
-    - content.action.edit
-    - content.action.view
-    - content.tabs.link
+    - navigation.tabs       # top-level sections as tabs in header
+    - navigation.sections   # bold section headers in sidebar
+    - navigation.indexes    # section index pages (index.md in each folder)
+    - navigation.top        # back-to-top button
+    - content.code.copy     # copy button on code blocks
+    - content.code.annotate # code annotations
+    - content.action.edit   # edit page link
+    - content.action.view   # view source link
+    - content.tabs.link     # switch all tabs with the same label together
 
 # --------------------------------------------------
 # plugins
@@ -58,13 +61,12 @@ plugins:
   - search
 
 # --------------------------------------------------
-# markdown extensions
+# markdown extensions for syntax highlighting, math, etc.
 # --------------------------------------------------
 markdown_extensions:
-  - footnotes
   - pymdownx.highlight:
       anchor_linenums: true
-      linenums: true
+      linenums: true # enable line numbers in code blocks
   - pymdownx.superfences:
       custom_fences:
         - name: mermaid
@@ -72,47 +74,48 @@ markdown_extensions:
           format: !!python/name:pymdownx.superfences.fence_code_format
   - pymdownx.tabbed:
       alternate_style: true
-  - pymdownx.arithmatex:
+  - pymdownx.arithmatex:    # LaTeX math support
       generic: true
   - pymdownx.emoji:
       emoji_index: !!python/name:material.extensions.emoji.twemoji
       emoji_generator: !!python/name:material.extensions.emoji.to_svg
-  - admonition
-  - pymdownx.details
+  - admonition              # note/warning/tip boxes
+  - pymdownx.details        # collapsible sections
   - tables
   - attr_list
   - md_in_html
-  - footnotes
+  - footnotes               # LaTeX-style references [^1]
 
 # --------------------------------------------------
-# MathJax for LaTeX rendering
+# javascript for MathJax (LaTeX rendering)
 # --------------------------------------------------
 extra_javascript:
   - javascripts/mathjax.js
   - https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js
 
 # --------------------------------------------------
-# navigation
+# extra stylesheet: Mermaid diagrams centered in the column
+# --------------------------------------------------
+extra_css:
+  - stylesheets/extra.css
+
+# --------------------------------------------------
+# navigation structure for the documentation
 # --------------------------------------------------
 nav:
   - Home: index.md
   - Installation: installation.md
   - User Guide:
-    - Overview: user_guide/index.md
-    - Workflow:
-      - Overview: workflow/index.md
-      - Define Solver Inputs: workflow/define_solver_inputs.md
-      - Define Solver Options: workflow/define_solver_options.md
-      - Run Solver: workflow/run_solver.md
-      - Optionally Map To Physical Space: workflow/map_to_physical_space.md
-      - Use Or Export Profiles: workflow/use_or_export_profiles.md
+    - Workflow: user_guide/index.md
     - Configuration:
-      - Overview: configuration/index.md
-      - Inputs: configuration/inputs.md
-      - Solver Options: configuration/solver_options.md
-      - Output Formats: configuration/output_formats.md
-    - CLI Usage: user_guide/cli_usage.md
-    - API Usage: user_guide/api_usage.md
+      - Solver Inputs: user_guide/configuration/solver_inputs.md
+      - Edge Distribution (Local Similarity): user_guide/configuration/edge_distribution.md
+      - Solver Options: user_guide/configuration/solver_options.md
+    - Run Solver: user_guide/run_solver.md
+    - Output Files:
+      - user_guide/output_files/index.md
+      - Wall Quantities: user_guide/output_files/wall_quantities.md
+    - Map To Physical Space: user_guide/map_to_physical_space.md
     - MATLAB Usage: user_guide/matlab_usage.md
   - Theory:
     - theory/index.md
@@ -126,46 +129,26 @@ nav:
       - Similarity to Physical (η → y):
         - theory/similarity_to_physical_coordinate_transform/index.md
         - Levy-Lees: theory/similarity_to_physical_coordinate_transform/levy_lees.md
-        - Illingworth-Stewartson: theory/similarity_to_physical_coordinate_transform/illingworth_stewartson.md
       - Axisymmetric to 2D (Mangler): theory/boundary_layer_equations/mangler.md
     - Falkner-Skan:
       - theory/falkner_skan/index.md
       - Derivation (Levy-Lees): theory/falkner_skan/derivation.md
-      - Derivation (IS): theory/falkner_skan/derivation_is.md
       - Reduction of Order: theory/falkner_skan/reduction_of_order.md
     - Falkner-Skan-Cooke:
       - theory/falkner_skan_cooke/index.md
       - Derivation (Levy-Lees): theory/falkner_skan_cooke/derivation.md
-      - Derivation (IS): theory/falkner_skan_cooke/derivation_is.md
       - Reduction of Order: theory/falkner_skan_cooke/reduction_of_order.md
+    - Wall Quantities: theory/wall_quantities.md
+    - Local Similarity Along A Body: theory/local_similarity.md
     - Virtual Origin Concept:
       - theory/virtual_origin_concept/index.md
+  - Numerical Method: numerical_methods/index.md
   - CLI Reference:
     - cli_reference/index.md
   - API Reference:
     - api_reference/index.md
     - Architecture: api_reference/architecture.md
-  - Validation and Verification:
-    - vnv/index.md
-    - Verification:
-      - vnv/verification/index.md
-      - Falkner-Skan:
-        - vnv/verification/falkner_skan/index.md
-        - Blasius limit: vnv/verification/falkner_skan/blasius.md
-        - Crocco relation: vnv/verification/falkner_skan/crocco.md
-        - Hiemenz stagnation point: vnv/verification/falkner_skan/hiemenz/index.md
-        - Hartree (1937) wall shear: vnv/verification/falkner_skan/hartree/index.md
-        - Separation point: vnv/verification/falkner_skan/separation/index.md
-      - Falkner-Skan-Cooke:
-        - vnv/verification/falkner_skan_cooke/index.md
-    - Validation:
-      - vnv/validation/index.md
-      - Falkner-Skan:
-        - vnv/validation/falkner_skan/index.md
-        - Sharp flat plate (M=5, isothermal): vnv/validation/falkner_skan/sharp_flat_plate_mach_05pt00_re1_11pt40e6_isothermal_tw_300_k/index.md
-      - Falkner-Skan-Cooke:
-        - vnv/validation/falkner_skan_cooke/index.md
-        - Swept flat plate (M=6, 70 deg sweep): vnv/validation/falkner_skan_cooke/swept_flat_plate_mach_06pt00_re1_10pt00e6_sweep_70deg/index.md
-  - Examples: 
+  - Verification and Validation: vnv/index.md
+  - Examples:
     - examples/index.md
   - Nomenclature: nomenclature.md

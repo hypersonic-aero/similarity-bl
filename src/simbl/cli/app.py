@@ -9,12 +9,7 @@ import logging
 import sys
 from typing import Annotated
 
-try:
-    import typer
-except ImportError as exc:  # pragma: no cover
-    raise ImportError(
-        "The simbl CLI requires typer. Install it with: pip install similarity-bl[cli]"
-    ) from exc
+import typer
 
 # --------------------------------------------------
 # package imports

@@ -15,10 +15,11 @@ pip install similarity-bl
 === "CLI"
 
     ```bash
-    simbl solve --mach 6.0 --temp-edge 55.0 --wall adiabatic
+    simbl init                            # writes simbl_config.toml, every key commented
+    simbl run --mach 6.0 --temp-edge 55.0
     ```
 
-=== "API"
+=== "Python"
 
     ```python
     from simbl import SimilarityInputs, SolverOptions, solve_similarity

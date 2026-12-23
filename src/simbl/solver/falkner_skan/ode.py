@@ -1,30 +1,31 @@
 """ODE system for compressible Falkner-Skan similarity equations
 
-The system of 5 equations in transformed variables:
+Momentum and energy in Levy-Lees variables (see the theory docs):
 
-    state vector:
-    y0 = f
-    y1 = f'
-    y2 = f''
-    y3 = tau
-    y4 = tau'
+    (C f'')' + f f'' + beta*(theta - f'^2) = 0
+    (C/Pr theta')' + f theta' + (gamma-1)*M_e^2*C*f''^2 = (gamma-1)*M_e^2*beta*f'*(theta - f'^2)
 
-    y0' = f' = y1
-    y1' = f'' = y2
-    y2' = f''' =
-    y3' = tau' = y4
-    y4' = tau'' =
+State vector chosen in this form to avoid differentiation of the viscosity law:
+
+    Y_0 = f               Y_0' = Y_1
+    Y_1 = f'              Y_1' = Y_2/C
+    Y_2 = C f''           Y_2' = -Y_0*Y_2/C - beta*(Y_3 - Y_1^2)
+    Y_3 = theta           Y_3' = Pr*Y_4/C
+    Y_4 = (C/Pr) theta'   Y_4' = -Pr*Y_0*Y_4/C - (gamma-1)*M_e^2*Y_2^2/C
+                                 + (gamma-1)*M_e^2*beta*Y_1*(Y_3 - Y_1^2)
+
+with C = mu(T_e Y_3)/(mu_e Y_3) from simbl.solver.chapman_rubesin.
 
 Where:
-    f    = stream function
-    tau  = T/T_e (normalized temperature)
-    eta  = similarity coordinate
-    M    = edge Mach number
-    Pr   = Prandtl number
+    f     = stream function, f' = u/U_e
+    theta = T/T_e (static-temperature ratio)
+    eta   = Levy-Lees similarity coordinate
+    C     = rho*mu/(rho_e*mu_e) = (mu/mu_e)/theta (Chapman-Rubesin parameter)
+    M_e   = U_e/a_e (edge Mach number)
+    Pr    = Prandtl number
     gamma = specific heat ratio
-    beta = pressure gradient parameter
-    mu   = viscosity ratio (mu/mu_e)
-"""""
+    beta  = (2 xi/U_e) dU_e/dxi (Hartree parameter of the Levy-Lees transformation)
+"""
 
 # --------------------------------------------------
 # load necessary modules
@@ -36,12 +37,15 @@ from typing import TYPE_CHECKING
 import numpy as np
 from numpy.typing import NDArray
 
+from simbl.solver.chapman_rubesin import chapman_rubesin, chapman_rubesin_points
+
 # imports only used in type annotations, not at runtime (improved performance)
 # avoids circular imports between solver modules
 if TYPE_CHECKING:
-    from flow_state.transport import TransportModel
+    from gas_models.transport import TransportModel
 
     from simbl.solver.inputs import SimilarityInputs
+
 
 # --------------------------------------------------
 # ODE system for Falkner-Skan similarity equations
@@ -56,67 +60,111 @@ def bl_ode(
 
     Args:
         eta (float): Similarity coordinate (independent variable).
-        y (NDArray[np.float64]): State vector [f, f', f'', tau, tau'].
+        y (NDArray[np.float64]): State vector [Y_0, ..., Y_4] = [f, f', C f'', theta, (C/Pr) theta'].
         problem (SimilarityInputs): Physics specification (Mach, Pr, gamma, beta, temp_edge).
-        visc_model (TransportModel): Viscosity model instance (from flow_state).
+        visc_model (TransportModel): Viscosity model instance (from gas_models); only mu(T) is used.
 
     Returns:
-        NDArray[np.float64]: Derivatives [f', f'', f''', tau', tau''].
+        NDArray[np.float64]: Derivatives [Y_0', ..., Y_4'].
     """
 
-    # unpack state vector
-    f, f_p, f_pp, tau, tau_p = y
+    # unpack state vector: f, f', the momentum flux C f'', theta and the heat flux (C/Pr) theta'
+    f, f_p, momentum_flux, theta, heat_flux = y
 
-    # compute dimensional temperature (needed for viscosity model)
-    # clamp temperature to a small positive value to survive Newton-Raphson trial steps
-    temp = max(tau * problem.temp_edge, 1.0)
+    # Chapman-Rubesin parameter from the viscosity law at T = T_e*theta (bounded for trial states)
+    C = chapman_rubesin(theta, problem.temp_edge, visc_model)
 
-    # viscosity from flow_state transport model
-    mu_val = visc_model.mu(temp)
-    mu_edge = visc_model.mu(problem.temp_edge)
-    dmudt_val = visc_model.dmudt(temp)
-
-    # normalized viscosity: mu = mu(T) / mu(T_e)
-    mu = mu_val / mu_edge
-
-    # Chapman-Rubesin factor: C = rho*mu/(rho_e*mu_e) = mu/tau for perfect gas
-    # clamp tau from below and C from below to survive Newton-Raphson trial steps
-    # (tau can go near zero or very large during shooting iterations)
-    tau_clamped = max(tau, 1e-10)
-    C = max(mu / tau_clamped, 1e-10)
-
-    # mu'/mu = (T_e/mu_local)*(dmu/dT)*tau'  (chain rule, T = T_e*tau)
-    # precompute T_e/mu_local * dmu/dT (reused in both momentum and energy)
-    visc_term = problem.temp_edge * dmudt_val / mu_val
+    # (gamma-1)*M_e^2 = 2 lambda, the factor of the viscous dissipation and the pressure work
+    two_lambda = (problem.gamma - 1.0) * problem.mach_edge**2
 
     # initialize derivatives array
     dy = np.zeros(5)
 
-    # --------------------------------------------------
     # streamwise momentum
-    # f''' = (tau'/tau)*f'' - (T_e/mu)*(dmu/dT)*tau'*f'' - f*f''/C - beta_H*(tau-f'^2)/C
-    # --------------------------------------------------
+    # (C f'')' + f f'' + beta*(theta - f'^2) = 0, with f'' = Y_2/C
     dy[0] = f_p
-    dy[1] = f_pp
-    dy[2] = (
-        tau_p / tau_clamped * f_pp
-        - visc_term * tau_p * f_pp
-        - (f * f_pp + problem.beta * (tau - f_p**2)) / C
-    )
+    dy[1] = momentum_flux / C
+    dy[2] = -f * momentum_flux / C - problem.beta * (theta - f_p**2)
 
-    # --------------------------------------------------
-    # energy
-    # tau'' = tau'^2/tau - (T_e/mu)*(dmu/dT)*tau'^2
-    #       - Pr*f*tau'/C
-    #       - Pr*(gamma-1)*M_e^2*[f''^2 - beta_H*tau*f'/C]
-    # --------------------------------------------------
-    dy[3] = tau_p
+    # energy, static-temperature form
+    # (C/Pr theta')' + f theta' + (gamma-1)*M_e^2*C*f''^2 = (gamma-1)*M_e^2*beta*f'*(theta - f'^2),
+    # with theta' = Pr*Y_4/C and C f''^2 = Y_2^2/C
+    dy[3] = problem.prandtl * heat_flux / C
     dy[4] = (
-        tau_p**2 / tau_clamped
-        - visc_term * tau_p**2
-        - problem.prandtl * f * tau_p / C
-        - problem.prandtl * (problem.gamma - 1) * problem.mach_edge**2
-        * (f_pp**2 - problem.beta * tau * f_p / C)
+        -problem.prandtl * f * heat_flux / C
+        - two_lambda * momentum_flux**2 / C
+        + two_lambda * problem.beta * f_p * (theta - f_p**2)
     )
 
     return dy
+
+
+# --------------------------------------------------
+# conversions between the state and the reported profile
+# --------------------------------------------------
+def state_to_profile(
+    y: NDArray[np.float64],
+    problem: SimilarityInputs,
+    visc_model: TransportModel,
+) -> NDArray[np.float64]:
+    """Profile [f, f', f'', theta, theta'] from the state [Y_0, ..., Y_4]
+
+    f'' = Y_2/C and theta' = Pr*Y_4/C, with C at theta = Y_3. Points whose state is not
+    finite give NaN.
+
+    Args:
+        y (NDArray[np.float64]): State, shape (5,) or (5, n_points).
+        problem (SimilarityInputs): Physics specification (Pr, temp_edge).
+        visc_model (TransportModel): Viscosity model instance (from gas_models).
+
+    Returns:
+        NDArray[np.float64]: Profile of the same shape.
+    """
+    # float array, one column per point: (5,) -> (5, 1), (5, n) stays
+    state = np.asarray(y, dtype=np.float64)
+    columns = state.reshape(5, -1)
+
+    # Chapman-Rubesin parameter at every point (NaN where the state is not finite)
+    C = chapman_rubesin_points(columns[3], problem.temp_edge, visc_model)
+
+    # f'' = Y_2/C, theta' = Pr Y_4/C; f, f', theta carry over (copy: columns is a view of y)
+    profile = columns.copy()
+    profile[2] = columns[2] / C
+    profile[4] = problem.prandtl * columns[4] / C
+
+    # same shape as the input
+    return profile.reshape(state.shape)
+
+
+def profile_to_state(
+    profile: NDArray[np.float64],
+    problem: SimilarityInputs,
+    visc_model: TransportModel,
+) -> NDArray[np.float64]:
+    """State [Y_0, ..., Y_4] from the profile [f, f', f'', theta, theta']
+
+    Y_2 = C f'' and Y_4 = (C/Pr) theta', with C at theta. Points whose profile is not
+    finite give NaN.
+
+    Args:
+        profile (NDArray[np.float64]): Profile, shape (5,) or (5, n_points).
+        problem (SimilarityInputs): Physics specification (Pr, temp_edge).
+        visc_model (TransportModel): Viscosity model instance (from gas_models).
+
+    Returns:
+        NDArray[np.float64]: State of the same shape.
+    """
+    # float array, one column per point: (5,) -> (5, 1), (5, n) stays
+    values = np.asarray(profile, dtype=np.float64)
+    columns = values.reshape(5, -1)
+
+    # Chapman-Rubesin parameter at every point (NaN where the profile is not finite)
+    C = chapman_rubesin_points(columns[3], problem.temp_edge, visc_model)
+
+    # Y_2 = C f'', Y_4 = (C/Pr) theta'; f, f', theta carry over (copy: columns is a view of profile)
+    state = columns.copy()
+    state[2] = C * columns[2]
+    state[4] = C / problem.prandtl * columns[4]
+
+    # same shape as the input
+    return state.reshape(values.shape)

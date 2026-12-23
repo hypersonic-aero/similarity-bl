@@ -31,12 +31,21 @@ class SolverOptions:
         eta_max (float, optional): Maximum similarity coordinate. Default 15.0.
         n_points (int, optional): Number of grid points. Default 500.
         tolerance (float, optional): Convergence tolerance for shooting method. Default 1e-8.
-        max_iterations (int, optional): Maximum shooting iterations. Default 100.
+        max_iterations (int, optional): Maximum Newton iterations of each shooting attempt. Default 30.
         ode_method (str, optional): SciPy ODE solver method. Default "LSODA".
         epsilon (float, optional): Perturbation step size for finite-difference Jacobian. Default 0.005.
         relaxation_factor (float, optional): Factor to reduce epsilon by when the Jacobian is singular. Default 0.5.
         equations (str, optional): Governing equations: 'falkner_skan' (2D) or 'falkner_skan_cooke' (3D). Default 'falkner_skan'.
-        max_solve_time (float, optional): Maximum wall-clock time [seconds] for the entire shooting method call. Default 20.0.
+        continuation (bool, optional): When the requested case cannot be solved directly, continue automatically
+            from a case that can, in steps of Mach number, wall temperature and beta. Default True. The check of
+            a direct solution with beta < 0 by continuation in beta runs either way.
+        max_continuation_steps (int, optional): Limit on the continuation steps of one solve, and of each path
+            of the branch check for beta < 0. Default 40.
+        max_solve_time (float, optional): Advanced: a wall-clock cap [seconds] on the whole solve, a safety
+            net against runaway solves, not a convergence setting. When the cap is hit the result has
+            converged=False and stop_reason="time_limit", and a warning is issued. Default None (no cap):
+            whether a case converges then depends only on the iteration limits, the tolerances and the
+            continuation steps.
 
     Examples:
         Default options (suitable for most cases):
@@ -62,8 +71,11 @@ class SolverOptions:
     n_points: int = 500
     # convergence tolerance for shooting method
     tolerance: float = 1e-8
-    # maximum number of iterations for shooting method
-    max_iterations: int = 100
+    # maximum number of Newton iterations of each shooting attempt (single or multiple
+    # shooting). Converging attempts need at most 10 (single) and 11 (multiple shooting)
+    # iterations for M_e up to 6, beta from -0.05 to 1 and cold to adiabatic walls; the limit
+    # leaves a margin above that
+    max_iterations: int = 30
     # ODE solver method (passed to SciPy's solve_ivp)
     ode_method: str = "LSODA"
     # perturbation step size for finite-difference Jacobian
@@ -72,11 +84,18 @@ class SolverOptions:
     relaxation_factor: float = 0.5
     # governing equations to solve
     equations: str = "falkner_skan"
-    # maximum wall-clock time [seconds] for the entire shooting method call.
-    # the Newton loop checks elapsed time after each iteration and aborts early
-    # if this limit is exceeded.  default 20 s is well within the 30 s process
-    # timeout used by the lookup table generator.
-    max_solve_time: float = 20.0
+    # continue from a case that can be solved directly when the requested one cannot
+    # (Mach number, then wall temperature, then beta), see solver/continuation.py
+    continuation: bool = True
+    # limit on the continuation steps (accepted and rejected) of one solve. For the same range
+    # of cases a converging continuation needs at most 7 steps, and a leg toward a case without
+    # a solution ends on the minimum step after at most 22; the limit lies above both, so that
+    # such a leg stops on the step-size criterion and records how far it got
+    max_continuation_steps: int = 40
+    # optional wall-clock cap [seconds] on the whole solve, a safety net against runaway
+    # solves; None (default) means no cap, so that convergence never depends on the clock.
+    # a solve stopped by the cap returns converged=False, stop_reason="time_limit"
+    max_solve_time: float | None = None
     # primary solver to use:
     #   "shooting" -- Newton shooting method (default, fast)
     #   "bvp"      -- scipy.integrate.solve_bvp collocation (robust, slower)
@@ -90,15 +109,19 @@ class SolverOptions:
     # a genuine asymptotic solution has f'' -> 0 at the far field; a large
     # value indicates Newton converged to a spurious oscillatory branch.
     # set to None to disable the check.
-    fpp_edge_threshold: float = 0.01
-    # post-convergence physical plausibility threshold for tau'(eta_max).
-    # a genuine asymptotic solution has tau' -> 0 at the far field; a large
+    fpp_edge_threshold: float | None = 0.01
+    # post-convergence physical plausibility threshold for theta'(eta_max).
+    # a genuine asymptotic solution has theta' -> 0 at the far field; a large
     # value indicates the temperature profile has not relaxed to the edge
     # condition (spurious branch or eta_max too small).
     # calibrated for eta_max >= 5: at eta_max=5 physical solutions reach
-    # |tau'(eta_max)| ~ 0.13-0.29 for cold walls / high Mach, so the
+    # |theta'(eta_max)| ~ 0.13-0.29 for cold walls / high Mach, so the
     # original threshold of 0.05 was incorrectly rejecting physical solutions.
-    taup_edge_threshold: float = 0.5
+    thetap_edge_threshold: float | None = 0.5
+    # post-convergence physical plausibility threshold for g'(eta_max) (falkner_skan_cooke).
+    # the crossflow profile relaxes like f' does, so g' -> 0 at the far field.
+    # set to None to disable the check.
+    gp_edge_threshold: float | None = 0.01
     # divisor for the BDF fallback max_step inside shooting_method.
     # max_step = eta_max / bdf_max_step_divisor.
     # larger values → smaller steps → more stable for stiff near-wall gradients.
@@ -121,9 +144,7 @@ class SolverOptions:
     def __post_init__(self) -> None:
         """Validate solver options"""
 
-        # --------------------------------------------------
         # hard error checks: raise exceptions for invalid settings
-        # --------------------------------------------------
         if self.eta_max <= 0:
             raise ValueError(f"eta_max must be positive: {self.eta_max}")
         if self.n_points <= 10:
@@ -134,6 +155,10 @@ class SolverOptions:
             raise ValueError(f"max_iterations must be >= 1: {self.max_iterations}")
         if self.epsilon <= 0:
             raise ValueError(f"epsilon must be positive: {self.epsilon}")
+        if self.max_solve_time is not None and self.max_solve_time <= 0:
+            raise ValueError(f"max_solve_time must be positive or None: {self.max_solve_time}")
+        if self.max_continuation_steps < 0:
+            raise ValueError(f"max_continuation_steps must be >= 0: {self.max_continuation_steps}")
         if not 0 < self.relaxation_factor < 1:
             raise ValueError(f"relaxation_factor must be between 0 and 1: {self.relaxation_factor}")
         # normalize short aliases (fs, fsc) to their canonical form
@@ -149,9 +174,7 @@ class SolverOptions:
                 f"solver_method must be one of {valid_methods}: got {self.solver_method!r}"
             )
 
-        # --------------------------------------------------
         # soft warnings: alert user to potentially problematic settings but allow code to run
-        # --------------------------------------------------
         if self.eta_max < 5.0:
             warnings.warn(
                 f"eta_max = {self.eta_max} may be too small to reach freestream conditions",
@@ -190,22 +213,16 @@ def default_options(inputs: SimilarityInputs) -> SolverOptions:
         >>> solution, result = solve_similarity(inputs, options)
     """
 
-    # --------------------------------------------------
     # heuristic to set eta_max from beta
-    # --------------------------------------------------
 
     # For favorable pressure gradient (beta > 0) the boundary layer is thinner
     # and the solution reaches freestream conditions at smaller eta.
     eta_max = max(6.0, 15.0 - 5.0 * inputs.beta)
 
-    # --------------------------------------------------
     # set equations to match the physical problem
-    # --------------------------------------------------
 
-    # non-zero sweep angle means Falkner-Skan-Cooke (3-D); otherwise plain FS
-    equations = "falkner_skan_cooke" if inputs.sweep_angle != 0.0 else "falkner_skan"
+    # non-zero edge-streamline angle psi_p means Falkner-Skan-Cooke (3-D); otherwise plain FS
+    equations = "falkner_skan_cooke" if inputs.psi_p != 0.0 else "falkner_skan"
 
-    # --------------------------------------------------
     # build and return options
-    # --------------------------------------------------
     return SolverOptions(equations=equations, eta_max=eta_max)

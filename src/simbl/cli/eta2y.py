@@ -10,13 +10,8 @@ from pathlib import Path
 from typing import Annotated
 
 import numpy as np
-
-try:
-    import typer
-except ImportError as exc:  # pragma: no cover
-    raise ImportError(
-        "The simbl CLI requires typer. Install it with: pip install similarity-bl[cli]"
-    ) from exc
+import typer
+from gas_models.constants import R_AIR
 
 
 # --------------------------------------------------
@@ -25,36 +20,36 @@ except ImportError as exc:  # pragma: no cover
 def cmd_eta2y(
     profile: Annotated[
         Path,
-        typer.Argument(help="Profile table containing eta and tau columns."),
+        typer.Argument(help="simbl JSON solution (the output of simbl run)."),
     ],
     x: Annotated[
         float,
-        typer.Option("--x", help="Streamwise station location in meters."),
+        typer.Option(
+            "--x", help="Streamwise station location in meters (a station of --edge-distribution)."
+        ),
     ],
     dens_edge: Annotated[
-        float,
-        typer.Option("--dens-edge", help="Dimensional edge density."),
-    ],
+        float | None,
+        typer.Option("--dens-edge", help="Dimensional edge density (power-law edge)."),
+    ] = None,
     uvel_edge: Annotated[
-        float,
-        typer.Option("--uvel-edge", help="Dimensional edge streamwise velocity."),
-    ],
+        float | None,
+        typer.Option("--uvel-edge", help="Dimensional edge streamwise velocity (power-law edge)."),
+    ] = None,
     visc_edge: Annotated[
-        float,
-        typer.Option("--visc-edge", help="Dimensional edge dynamic viscosity."),
-    ],
+        float | None,
+        typer.Option("--visc-edge", help="Dimensional edge dynamic viscosity (power-law edge)."),
+    ] = None,
     beta: Annotated[
         float,
         typer.Option("--beta", help="Hartree pressure-gradient parameter."),
     ] = 0.0,
-    dens_ref: Annotated[
-        float | None,
-        typer.Option("--dens-ref", help="Reference density for Illingworth-Stewartson."),
-    ] = None,
-    visc_ref: Annotated[
-        float | None,
-        typer.Option("--visc-ref", help="Reference dynamic viscosity for Illingworth-Stewartson."),
-    ] = None,
+    body: Annotated[
+        str,
+        typer.Option(
+            "--body", help="Body shape: planar (flat plate, wedge) or cone (sharp cone, beta = 0)."
+        ),
+    ] = "planar",
     output: Annotated[
         Path | None,
         typer.Option("--output", "-o", help="Output table path. Prints to stdout if omitted."),
@@ -65,47 +60,83 @@ def cmd_eta2y(
     ] = None,
     transform: Annotated[
         str | None,
-        typer.Option("--transform", help="Transform name: levy_lees or illingworth_stewartson."),
+        typer.Option("--transform", help="Transform name: levy_lees (the only transform)."),
     ] = None,
-    eta_column: Annotated[
-        int,
-        typer.Option("--eta-column", help="Zero-based eta column index."),
-    ] = 0,
-    tau_column: Annotated[
-        int,
-        typer.Option("--tau-column", help="Zero-based tau column index."),
-    ] = 1,
+    edge_distribution: Annotated[
+        Path | None,
+        typer.Option(
+            "--edge-distribution",
+            help="Edge-distribution CSV (x, uvel_edge, ...): xi by quadrature, replaces the edge options, --beta and --body.",
+        ),
+    ] = None,
+    gamma: Annotated[
+        float,
+        typer.Option(
+            "--gamma", help="Ratio of specific heats of the edge gas (--edge-distribution)."
+        ),
+    ] = 1.4,
+    gas_constant: Annotated[
+        float,
+        typer.Option(
+            "--gas-constant",
+            help="Gas constant R [J/(kg K)] of the edge gas (--edge-distribution).",
+        ),
+    ] = R_AIR,
+    viscosity_model: Annotated[
+        str,
+        typer.Option(
+            "--viscosity-model",
+            help="Viscosity model for mu_e = mu(T_e) when the distribution has no visc_edge.",
+        ),
+    ] = "sutherland",
 ) -> None:
-    """Map eta to physical y using a similarity coordinate transform."""
+    """Map eta to physical y using a similarity coordinate transform.
 
-    # load transform helper only when the command runs
-    from simbl.transform import eta2y
+    The edge is a power law (--dens-edge, --uvel-edge, --visc-edge, --beta, --body) or an
+    edge distribution along the body (--edge-distribution), with x one of its stations.
+    """
 
-    # read eta and tau from the profile table
+    # load reader and transform helpers only when the command runs
+    from simbl.io import read
+    from simbl.transform import eta2y, read_edge_distribution
+
+    # read the edge distribution, if one is given
+    edge = None
+    if edge_distribution is not None:
+        try:
+            edge = read_edge_distribution(
+                edge_distribution,
+                gamma=gamma,
+                gas_constant=gas_constant,
+                viscosity_model=viscosity_model,
+            )
+        except Exception as error:
+            typer.echo(f"error: edge distribution {edge_distribution}: {error}", err=True)
+            raise typer.Exit(1) from None
+
+    # read eta and theta = T/T_e from the JSON solution
     try:
-        eta, tau = _read_eta_tau_columns(
-            profile=profile,
-            eta_column=eta_column,
-            tau_column=tau_column,
-        )
+        solution = read(profile)
     except Exception as error:
-        typer.echo(f"Error reading profile table: {error}", err=True)
+        typer.echo(f"error: profile {profile}: {error}", err=True)
         raise typer.Exit(1) from None
+    eta = solution.eta
+    theta = solution.theta
 
     # compute physical wall-normal coordinate
     try:
         y = eta2y(
             eta=eta,
-            tau=tau,
+            theta=theta,
             x=x,
             dens_edge=dens_edge,
             uvel_edge=uvel_edge,
             visc_edge=visc_edge,
             beta=beta,
-            dens_ref=dens_ref,
-            visc_ref=visc_ref,
+            body=body,
             transform=transform,
             equations=equations,
+            edge=edge,
         )
     except ValueError as error:
         typer.echo(f"Error mapping eta to y: {error}", err=True)
@@ -126,77 +157,6 @@ def cmd_eta2y(
 # --------------------------------------------------
 # eta2y command helpers
 # --------------------------------------------------
-def _read_eta_tau_columns(
-    profile: Path,
-    eta_column: int,
-    tau_column: int,
-) -> tuple[np.ndarray, np.ndarray]:
-    """Read eta and tau columns from a whitespace- or comma-delimited table.
-
-    Args:
-        profile: Input table path.
-        eta_column: Zero-based eta column index.
-        tau_column: Zero-based tau column index.
-
-    Returns:
-        Eta and tau arrays.
-
-    Raises:
-        FileNotFoundError: If the input profile does not exist.
-        ValueError: If column indices are invalid or no numeric profile is found.
-    """
-
-    # validate inputs
-    if not profile.exists():
-        raise FileNotFoundError(profile)
-    if eta_column < 0:
-        raise ValueError("eta_column must be nonnegative")
-    if tau_column < 0:
-        raise ValueError("tau_column must be nonnegative")
-
-    # initialize output lists
-    eta_values: list[float] = []
-    tau_values: list[float] = []
-
-    # read table line by line so Tecplot-style headers can be ignored
-    for line in profile.read_text().splitlines():
-        stripped_line = line.strip()
-
-        # skip blank and comment lines
-        if not stripped_line or stripped_line.startswith("#"):
-            continue
-
-        # skip common Tecplot header lines
-        lower_line = stripped_line.lower()
-        if lower_line.startswith(("title", "variables", "zone", "auxdata")):
-            continue
-
-        # split on whitespace after normalizing comma-delimited rows
-        normalized_line = stripped_line.replace(",", " ")
-        columns = normalized_line.split()
-
-        # skip nonnumeric header rows that are not caught above
-        try:
-            eta_value = float(columns[eta_column])
-            tau_value = float(columns[tau_column])
-        except (IndexError, ValueError):
-            continue
-
-        # store numeric row values
-        eta_values.append(eta_value)
-        tau_values.append(tau_value)
-
-    # validate enough data were read to form a profile
-    if len(eta_values) < 2:
-        raise ValueError("profile table must contain at least two numeric rows")
-
-    # convert lists to numpy arrays
-    eta = np.asarray(eta_values, dtype=np.float64)
-    tau = np.asarray(tau_values, dtype=np.float64)
-
-    return eta, tau
-
-
 def _write_eta2y_output(output: Path | None, eta: np.ndarray, y: np.ndarray) -> None:
     """Write eta/y table to a file or stdout.
 

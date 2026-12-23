@@ -34,8 +34,8 @@ def _write_mapping_inputs(tmp_path: Path) -> tuple[Path, Path, Path]:
             "f": [0.0, 0.2, 1.0, 3.0],
             "fp": [0.0, 0.55, 0.9, 1.0],
             "fpp": [0.55, 0.35, 0.12, 0.0],
-            "tau": [1.5, 1.3, 1.1, 1.0],
-            "taup": [-0.25, -0.15, -0.05, 0.0],
+            "theta": [1.5, 1.3, 1.1, 1.0],
+            "thetap": [-0.25, -0.15, -0.05, 0.0],
         },
     }
     profile_path.write_text(json.dumps(profile_data), encoding="utf-8")
@@ -151,3 +151,51 @@ def test_map_baseflow_rejects_unimplemented_mangler(tmp_path: Path) -> None:
 
     with pytest.raises(NotImplementedError, match="mangler"):
         map_baseflow_to_grid(config)
+
+
+def test_map_baseflow_rejects_pressure_gradient_on_several_stations(tmp_path: Path) -> None:
+    """beta != 0 with one edge FlowState on two stations is one error line, and no output."""
+
+    # the two-station grid of the fixture, with a profile solved for beta = 0.1
+    profile_path, _, _ = _write_mapping_inputs(tmp_path)
+    profile_data = json.loads(profile_path.read_text(encoding="utf-8"))
+    profile_data["metadata"] = {"inputs": {"beta": 0.1}}
+    profile_path.write_text(json.dumps(profile_data), encoding="utf-8")
+
+    # config of the power-law mapping (no edge distribution)
+    config_path = tmp_path / "simbl_baseflow.toml"
+    config_path.write_text(
+        """\
+[baseflow]
+solution_input = "simbl.json"
+edge_state_input = "edge_state.json"
+grid_input = "grid.hdf5"
+output = "baseflow.hdf5"
+""",
+        encoding="utf-8",
+    )
+
+    # run the mapping from the command line
+    result = CliRunner().invoke(cli, ["baseflow", "run", "-c", str(config_path)])
+
+    # check: exit code 1, one error line that points to edge distributions, no output file
+    error_lines = [line for line in result.output.splitlines() if line.strip()]
+    assert result.exit_code == 1
+    assert len(error_lines) == 1, result.output
+    assert error_lines[0].startswith("error: beta = 0.1")
+    assert "edge_distribution" in error_lines[0]
+    assert not (tmp_path / "baseflow.hdf5").exists()
+
+
+def test_baseflow_config_rejects_unknown_similarity_transform(tmp_path: Path) -> None:
+    """A transform name other than levy_lees, illingworth_stewartson included, is rejected."""
+    with pytest.raises(
+        ValueError, match=r"\[baseflow\]\.similarity_transform must be one of: levy_lees"
+    ):
+        BaseflowConfig(
+            solution_input=tmp_path / "simbl.json",
+            edge_state_input=tmp_path / "edge_state.json",
+            grid_input=tmp_path / "grid.hdf5",
+            output=tmp_path / "baseflow.hdf5",
+            similarity_transform="illingworth_stewartson",
+        )

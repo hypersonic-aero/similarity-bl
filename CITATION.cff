@@ -9,9 +9,9 @@ authors:
     orcid: "https://orcid.org/0000-0002-0956-000X"
 repository-code: "https://github.com/hypersonic-aero/similarity-bl"
 url: "https://hypersonic-aero.github.io/similarity-bl"
-doi: "10.5281/zenodo.20648457"
-version: "0.2.0"
-date-released: "2026-06-11"
+doi: "10.5281/zenodo.20648456"
+version: "0.7.0"
+date-released: "2026-12-22"
 license: GPL-3.0-or-later
 keywords:
   - boundary layer

@@ -1,27 +1,39 @@
 # Mach 5 adiabatic flat plate - typical hypersonic wind-tunnel condition
 # run: simbl run -c flat_plate_mach5_adiabatic.toml
 
+# equations: "falkner_skan" or "fs" for 2D, "falkner_skan_cooke" or "fsc" for 3D
 equations = "falkner_skan"
 
 [conditions]
+# edge mach number
 mach_edge = 5.0
+# edge temperature [K]
 temp_edge = 68.0
+# hartree parameter beta = (2 xi/U_e) dU_e/dxi of the station (Levy-Lees xi)
 beta = 0.0
 
 [gas]
+# ratio of specific heats
 gamma = 1.4
+# Prandtl number
 prandtl = 0.72
 
 [wall]
+# wall BC: "adiabatic" or "isothermal"
 type = "adiabatic"
 
 [viscosity]
+# available models: sutherland, sutherland_low_temp, sutherland_blended, keyes, power_law
 model = "sutherland"
 
 [numerics]
+# maximum similarity coordinate (eta = 8-20 usually sufficient)
 eta_max = 15.0
+# number of grid points
 n_points = 500
+# shooting convergence tolerance
 tolerance = 1e-8
-max_iterations = 100
+# maximum Newton iterations of each shooting attempt
+max_iterations = 30
+# ode integrator method passed to scipy.integrate.solve_ivp (LSODA, RK45, RK23, DOP853, Radau, BDF)
 ode_method = "LSODA"
-max_solve_time = 20.0

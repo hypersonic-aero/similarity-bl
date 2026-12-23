@@ -20,19 +20,7 @@ cd similarity-bl
 pip install -e .
 ```
 
-## Optional Extras
-
-For the `simbl` CLI:
-
-```bash
-pip install "similarity-bl[cli]"
-```
-
-Includes:
-
-- [typer](https://typer.tiangolo.com/) for the command-line interface
-
-For development (tests, linting, and docs):
+## Installation for development
 
 ```bash
 pip install -e ".[dev]"
@@ -54,5 +42,6 @@ Or in Python:
 
 ```python
 import simbl
+
 print(simbl.__version__)
 ```

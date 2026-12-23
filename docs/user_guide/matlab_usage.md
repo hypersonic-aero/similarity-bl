@@ -1,6 +1,7 @@
 # MATLAB Usage
 
-MATLAB can use `simbl` through MATLAB's built-in Python interface. 
+MATLAB can use `simbl` through MATLAB's built-in Python interface. The MATLAB tabs of the
+user guide translate the Python calls with the rules below.
 
 ## Setup
 
@@ -17,28 +18,35 @@ installed in the `dev` conda environment:
 pyenv("Version", "/opt/miniconda3/envs/dev/bin/python3")
 ```
 
-Then import the package:
+`simbl` is then available as `py.simbl`, without an import step:
+`py.simbl.solve_similarity(...)`, `py.simbl.write(...)`.
 
-```matlab
-simbl = py.importlib.import_module("simbl");
-```
+## Translation Rules
+
+| Python | MATLAB |
+|---|---|
+| `from simbl import solve_similarity`, then `solve_similarity(...)` | `py.simbl.solve_similarity(...)` |
+| Keyword arguments, `f(a, key=value)` | `f(a, pyargs("key", value))`: `pyargs` holds all keyword arguments and comes after the positional ones |
+| Integer arguments (`n_points`, `max_iterations`, `max_continuation_steps`) | `int32(801)`: MATLAB numbers are doubles, which Python receives as floats |
+| Strings, `"falkner_skan"` | `"falkner_skan"` |
+| `None` | Leave the argument out |
+| A returned tuple, `solution, info = solve_similarity(...)` | `result = py.simbl.solve_similarity(...);` then `solution = result{1};` and `info = result{2};` |
+| A NumPy array, `solution.eta` | `double(py.array.array('d', solution.eta.tolist()))` |
+| Reading an [output file](output_files/index.md) | `data = jsondecode(fileread("simbl.json"));` |
 
 ## Examples
 
 === "Falkner-Skan"
 
     This example solves an isothermal Mach 5 Falkner-Skan profile, maps the
-    similarity coordinate to physical $y$, and plots $u/u_e$ and $T/T_e$.
+    similarity coordinate to physical $y$, and plots $u/U_e$ and $T/T_e$.
 
     ```matlab
     % point MATLAB to the Python environment containing simbl
     pyenv("Version", "/opt/miniconda3/envs/dev/bin/python3")
 
-    % load simbl
-    simbl = py.importlib.import_module("simbl");
-
     % define the local similarity problem
-    inputs = simbl.SimilarityInputs( ...
+    inputs = py.simbl.SimilarityInputs( ...
         pyargs( ...
             "mach_edge", 5.0, ...
             "temp_edge", 220.0, ...
@@ -48,7 +56,7 @@ simbl = py.importlib.import_module("simbl");
     );
 
     % solve the default Falkner-Skan equations
-    result = simbl.solve_similarity(inputs);
+    result = py.simbl.solve_similarity(inputs);
     solution = result{1};
     info = result{2};
 
@@ -59,10 +67,10 @@ simbl = py.importlib.import_module("simbl");
     visc_edge = 1.5e-5;
 
     % map eta to physical y
-    y_py = simbl.eta2y( ...
+    y_py = py.simbl.eta2y( ...
         pyargs( ...
             "eta", solution.eta, ...
-            "tau", solution.tau, ...
+            "theta", solution.theta, ...
             "x", x_station, ...
             "dens_edge", dens_edge, ...
             "uvel_edge", uvel_edge, ...
@@ -76,7 +84,7 @@ simbl = py.importlib.import_module("simbl");
     y = double(py.array.array('d', y_py.tolist()));
     y_mm = 1000.0 .* y;
     uvel = double(py.array.array('d', solution.fp.tolist()));
-    temp = double(py.array.array('d', solution.tau.tolist()));
+    temp = double(py.array.array('d', solution.theta.tolist()));
 
     % plot profiles
     subplot(1, 2, 1)
@@ -96,38 +104,35 @@ simbl = py.importlib.import_module("simbl");
 
 === "Falkner-Skan-Cooke"
 
-    For swept flows, pass `sweep_angle` in the inputs and select
+    For swept flows, pass `psi_p`, the edge-streamline angle $\psi_p$ ($\tan\psi_p = W_e/U_e$), in the inputs and select
     `falkner_skan_cooke` in the solver options. The FSC solution includes the
-    crossflow profile `solution.g`, which is $w/w_e$. This example also maps
+    crossflow profile `solution.g`, which is $w/W_e$. This example also maps
     the profiles to physical $y$ for comparison with CFD or experimental data.
 
     ```matlab
     % point MATLAB to the Python environment containing simbl
     pyenv("Version", "/opt/miniconda3/envs/dev/bin/python3")
 
-    % load simbl
-    simbl = py.importlib.import_module("simbl");
-
     % define the local swept-flow problem
-    inputs = simbl.SimilarityInputs( ...
+    inputs = py.simbl.SimilarityInputs( ...
         pyargs( ...
             "mach_edge", 6.0, ...
             "temp_edge", 55.0, ...
             "temp_wall", 300.0, ...
             "wall_bc", "isothermal", ...
-            "sweep_angle", 70.0 ...
+            "psi_p", 70.0 ...
         ) ...
     );
 
     % select the Falkner-Skan-Cooke equation family
-    options = simbl.SolverOptions( ...
+    options = py.simbl.SolverOptions( ...
         pyargs( ...
             "equations", "falkner_skan_cooke" ...
         ) ...
     );
 
     % solve
-    result = simbl.solve_similarity(inputs, options);
+    result = py.simbl.solve_similarity(inputs, options);
     solution = result{1};
     info = result{2};
 
@@ -138,10 +143,10 @@ simbl = py.importlib.import_module("simbl");
     visc_edge = 1.5e-5;
 
     % map eta to physical y
-    y_py = simbl.eta2y( ...
+    y_py = py.simbl.eta2y( ...
         pyargs( ...
             "eta", solution.eta, ...
-            "tau", solution.tau, ...
+            "theta", solution.theta, ...
             "x", x_station, ...
             "dens_edge", dens_edge, ...
             "uvel_edge", uvel_edge, ...
@@ -156,7 +161,7 @@ simbl = py.importlib.import_module("simbl");
     y_mm = 1000.0 .* y;
     uvel = double(py.array.array('d', solution.fp.tolist()));
     wvel = double(py.array.array('d', solution.g.tolist()));
-    temp = double(py.array.array('d', solution.tau.tolist()));
+    temp = double(py.array.array('d', solution.theta.tolist()));
     dens = 1.0 ./ temp;
 
     % plot streamwise and crossflow profiles
@@ -178,8 +183,8 @@ simbl = py.importlib.import_module("simbl");
 
 ## Field Names
 
-The common solver output fields are summarized in the
-[Run Solver](../workflow/run_solver.md) workflow page.
+The common solver output fields are summarized on the
+[Run Solver](run_solver.md) page.
 
 For density under the constant-pressure boundary-layer approximation, use
 `rho_rhoe = 1.0 ./ temp` in MATLAB, where `temp` is $T/T_e$.

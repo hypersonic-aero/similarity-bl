@@ -16,14 +16,13 @@ Requires solver_problem.bc_function to be set (done by the model builders).
 # --------------------------------------------------
 from __future__ import annotations
 
-import warnings
 from typing import TYPE_CHECKING
 
 import numpy as np
 from numpy.typing import NDArray
 from scipy.integrate import solve_bvp
 
-from simbl.solver.shooting import ShootingResult, SolverProblem
+from simbl.solver.shooting import ShootingResult, SolveBudget, SolverProblem, plausibility_failure
 
 if TYPE_CHECKING:
     from simbl.solver.inputs import SimilarityInputs
@@ -38,6 +37,7 @@ def bvp_method(
     options: SolverOptions,
     initial_profile: ShootingResult | None = None,
     problem: SimilarityInputs | None = None,
+    budget: SolveBudget | None = None,
 ) -> ShootingResult:
     """Solve the similarity BVP using scipy.integrate.solve_bvp (collocation)
 
@@ -48,8 +48,10 @@ def bvp_method(
             Mach) to use as the BVP initial mesh guess.  Takes priority over the
             physics-based profile.  If None, falls through to Crocco-Busemann.
         problem (SimilarityInputs, optional): Physics specification.  When provided and initial_profile is None,
-            the Crocco-Busemann profile (profiles.py) is used as the initial
-            guess.  When both are None, falls back to a linear ramp.
+            the Crocco-Busemann profile (profiles.py, through solver_problem.profile_guess, which converts
+            it to the integrated state) is used as the initial guess.  When both are None, falls back to a
+            linear ramp.
+        budget (SolveBudget, optional): Optional wall-clock cap; SolveTimeLimit propagates.
 
     Returns:
         ShootingResult: Result in the same format as shooting_method. shooting_vars contains
@@ -75,29 +77,33 @@ def bvp_method(
     if initial_profile is not None:
         # interpolate adjacent converged solution onto the new coarse mesh
         y_init = _interpolate_profile(initial_profile.eta, initial_profile.solution, eta_init)
-    elif problem is not None:
-        # Crocco-Busemann physics-based profile (profiles.py)
-        from simbl.solver.profiles import build_initial_profile
-
-        y_init = build_initial_profile(problem, solver_problem, eta_init)
+    elif problem is not None and solver_problem.profile_guess is not None:
+        # Crocco-Busemann physics-based profile (profiles.py), as the integrated state
+        y_init = solver_problem.profile_guess(eta_init)
     else:
-        # last resort: linear ramp from wall IC toward expected edge values
+        # last resort: linear ramp from the wall profile toward expected edge values, as the state
         y_wall = solver_problem.build_initial_condition(solver_problem.initial_guess)
+        wall_profile = solver_problem.state_to_profile(y_wall)
         n_state = len(y_wall)
-        y_init = _build_ramp_profile(y_wall, n_state, eta_init)
+        y_init = solver_problem.profile_to_state(
+            _build_ramp_profile(wall_profile, n_state, eta_init)
+        )
 
-    # -- wrap ODE for solve_bvp's vectorized calling convention ---
+    # wrap ODE for solve_bvp's vectorized calling convention
     # solve_ivp calls ode_function(eta, y) with y shape (n_vars,) — one point.
     # solve_bvp calls fun(x, y) with y shape (n_vars, m) — all mesh points at once.
     # the model ODE functions were written for solve_ivp, so wrap them here.
     def ode_vectorized(x: NDArray[np.float64], y: NDArray[np.float64]) -> NDArray[np.float64]:
+        # check the optional wall-clock cap of the solve
+        if budget is not None:
+            budget.check()
         n_vars, n_pts = y.shape
         dy = np.zeros_like(y)
         for i in range(n_pts):
             dy[:, i] = solver_problem.ode_function(x[i], y[:, i])
         return dy
 
-    # -- call solve_bvp ---
+    # call solve_bvp
     # solve_bvp struggles with tol < 1e-6 due to finite-difference Jacobian noise;
     # clamp from below but respect tighter user tolerances above 1e-6
     bvp_tol = max(options.tolerance, 1e-6)
@@ -112,46 +118,35 @@ def bvp_method(
         verbose=0,
     )
 
-    # -- evaluate on standard output grid ---
+    # evaluate on standard output grid
     # the BVP solver produces a continuous solution object; sample it at the
     # same grid that shooting_method would use so downstream code is identical
     eta_out = np.linspace(0.0, options.eta_max, options.n_points)
     y_out = sol.sol(eta_out)
 
-    # -- extract shooting variable values from the wall state ---
+    # extract shooting variable values from the wall state
     # shooting_var_indices tells us which state vector entries are the unknowns
-    # that the shooting method would have searched for (e.g. f''(0), tau'(0))
+    # that the shooting method would have searched for (e.g. C f''(0), (C/Pr) theta'(0))
     if solver_problem.shooting_var_indices is not None:
         shooting_vars = y_out[solver_problem.shooting_var_indices, 0]
     else:
         # fallback: guess that shooting vars are at indices 2 and 4 (FS default)
         shooting_vars = y_out[[2, 4], 0]
 
-    # -- compute edge residual ---
+    # compute edge residual
     residual = solver_problem.residual_function(y_out[:, -1])
 
-    # -- physical plausibility checks (same as shooting_method) ---
-    # a genuine asymptotic solution has f'' -> 0 and tau' -> 0 at the far field;
+    # physical plausibility checks (same as shooting_method)
+    # a genuine asymptotic solution has f'' -> 0, theta' -> 0 (and g' -> 0) at the far field;
     # a large value means the collocation converged to a non-physical branch
-    converged = bool(sol.success)
-
-    if converged and abs(y_out[2, -1]) >= options.fpp_edge_threshold:
-        fpp_val = float(y_out[2, -1])
-        warnings.warn(
-            f"BVP: possible spurious solution — f''(eta_max) = {fpp_val:.4f} "
-            f"exceeds threshold {options.fpp_edge_threshold}.",
-            stacklevel=3,
-        )
+    converged = bool(sol.success) and bool(np.all(np.isfinite(y_out)))
+    stop_reason = "converged" if converged else "bvp_failed"
+    if (
+        converged
+        and plausibility_failure(solver_problem.state_to_profile(y_out[:, -1]), options) is not None
+    ):
         converged = False
-
-    if converged and abs(y_out[4, -1]) >= options.taup_edge_threshold:
-        taup_val = float(y_out[4, -1])
-        warnings.warn(
-            f"BVP: possible spurious solution — tau'(eta_max) = {taup_val:.4f} "
-            f"exceeds threshold {options.taup_edge_threshold}.",
-            stacklevel=3,
-        )
-        converged = False
+        stop_reason = "implausible"
 
     return ShootingResult(
         converged=converged,
@@ -162,6 +157,7 @@ def bvp_method(
         shooting_vars=shooting_vars,
         residual=residual,
         method="bvp",
+        stop_reason=stop_reason,
     )
 
 
@@ -203,15 +199,16 @@ def _build_ramp_profile(
 ) -> NDArray[np.float64]:
     """Build a linear ramp profile from wall values toward expected edge values
 
-    For each state variable, linearly interpolates from the known or guessed
+    Works on the profile [f, f', f'', theta, theta'(, g, g')], not on the integrated state.
+    For each profile variable, linearly interpolates from the known or guessed
     wall value to the physically expected edge value:
         f'  -> 1   (streamwise velocity reaches freestream)
-        tau -> 1   (temperature reaches edge value)
+        theta -> 1   (temperature reaches edge value)
         g   -> 1   (crossflow velocity reaches edge value, FSC only)
         others -> 0
 
     Args:
-        y_wall (NDArray): Initial condition vector at the wall (from build_initial_condition).
+        y_wall (NDArray): Wall profile (state_to_profile of the initial condition).
         n_state (int): Number of state variables (5 for FS, 7 for FSC).
         eta (NDArray): Eta grid to evaluate on.
 
@@ -221,16 +218,19 @@ def _build_ramp_profile(
     n_pts = len(eta)
     y = np.zeros((n_state, n_pts))
 
-    # expected edge values indexed by state variable position
-    # FS  (5): [f, f', f'', tau, tau']
-    # FSC (7): [f, f', f'', tau, tau', g, g']
+    # expected edge values indexed by profile variable position
+    # FS  (5): [f, f', f'', theta, theta']
+    # FSC (7): [f, f', f'', theta, theta', g, g']
     edge_values = np.zeros(n_state)
     if n_state >= 2:
-        edge_values[1] = 1.0  # f' -> 1
+        # f' -> 1
+        edge_values[1] = 1.0
     if n_state >= 4:
-        edge_values[3] = 1.0  # tau -> 1
+        # theta -> 1
+        edge_values[3] = 1.0
     if n_state >= 6:
-        edge_values[5] = 1.0  # g -> 1 (crossflow; 1 for swept, 0 for aligned, use 1 as placeholder)
+        # g -> 1 (crossflow; 1 for swept, 0 for aligned, use 1 as placeholder)
+        edge_values[5] = 1.0
 
     # linear ramp for each variable from wall value to expected edge value
     for i in range(n_state):
